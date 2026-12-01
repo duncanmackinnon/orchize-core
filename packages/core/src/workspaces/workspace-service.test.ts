@@ -66,7 +66,7 @@ describe("WorkspaceService", () => {
       path.join(directory, "data", "telemetry.sqlite")
     );
     const service = new WorkspaceService(store);
-    await service.attach({ path: attachedPath });
+    const attached = await service.attach({ path: attachedPath });
 
     await assert.rejects(
       () => service.resolveExecutionPath({ workspacePath: unattachedPath }),
@@ -74,7 +74,7 @@ describe("WorkspaceService", () => {
     );
     assert.equal(
       await service.resolveExecutionPath({ workspacePath: attachedPath }),
-      path.resolve(attachedPath)
+      attached.path
     );
     store.close();
   });
