@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-labelledby="schematic-title schematic-desc">
+  <title id="schematic-title">Orchize local admission routing schematic</title>
+  <desc id="schematic-desc">An incoming task enters the local policy layer, which evaluates deterministic code, Codex, Antigravity, and BYOK API with zero LLM tokens, selecting Antigravity to produce a verified deliverable and SQLite receipt.</desc>
+  <defs>
+    <linearGradient id="selectedRouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#007CF0" />
+      <stop offset="100%" stop-color="#00DFD8" />
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="358" rx="12" fill="#111111" stroke="#2E2E2E" stroke-width="2" />
+
+  <text x="28" y="28" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="12">orchize / admission-router</text>
+  <text x="932" y="28" text-anchor="end" fill="#50E3C2" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="12">0 LLM tokens spent at admission</text>
+  <line x1="28" y1="44" x2="932" y2="44" stroke="#2E2E2E" stroke-width="1" />
+
+  <g>
+    <rect x="28" y="132" width="188" height="116" rx="8" fill="#171717" stroke="#333333" stroke-width="1.5" />
+    <text x="46" y="164" fill="#FFFFFF" font-family="'Geist', Inter, system-ui, sans-serif" font-size="14" font-weight="600">Incoming request</text>
+    <text x="46" y="190" fill="#A1A1A1" font-family="'Geist', Inter, system-ui, sans-serif" font-size="12.5">Brief + scope</text>
+    <text x="46" y="220" fill="#50E3C2" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11.5">$0.00 extra API cap</text>
+  </g>
+
+  <line x1="216" y1="190" x2="256" y2="190" stroke="#737373" stroke-width="1.5" />
+  <circle cx="256" cy="190" r="3.5" fill="#FFFFFF" />
+
+  <rect x="268" y="62" width="396" height="252" rx="8" fill="#171717" stroke="#2E2E2E" stroke-width="1.5" />
+  <text x="286" y="88" fill="#FFFFFF" font-family="'Geist', Inter, system-ui, sans-serif" font-size="13" font-weight="600">Local policy layer</text>
+  <text x="646" y="88" text-anchor="end" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">Quota + capability check</text>
+
+  <path d="M 256 190 C 272 190, 272 125, 286 125" fill="none" stroke="#4D4D4D" stroke-width="1.25" stroke-dasharray="4 3" />
+  <path d="M 256 190 C 272 190, 272 175, 286 175" fill="none" stroke="#4D4D4D" stroke-width="1.25" stroke-dasharray="4 3" />
+  <path d="M 256 190 C 272 190, 272 225, 286 225" fill="none" stroke="url(#selectedRouteGrad)" stroke-width="2" />
+  <path d="M 256 190 C 272 190, 272 275, 286 275" fill="none" stroke="#4D4D4D" stroke-width="1.25" stroke-dasharray="4 3" />
+
+  <g>
+    <rect x="286" y="104" width="360" height="42" rx="6" fill="#111111" stroke="#2E2E2E" stroke-width="1" stroke-dasharray="4 3" />
+    <text x="302" y="129" fill="#A1A1A1" font-family="'Geist', Inter, system-ui, sans-serif" font-size="12.5" font-weight="500">Deterministic code</text>
+    <text x="630" y="129" text-anchor="end" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">Skipped (prose task)</text>
+  </g>
+
+  <g>
+    <rect x="286" y="154" width="360" height="42" rx="6" fill="#111111" stroke="#2E2E2E" stroke-width="1" stroke-dasharray="4 3" />
+    <text x="302" y="179" fill="#A1A1A1" font-family="'Geist', Inter, system-ui, sans-serif" font-size="12.5" font-weight="500">Codex (5h / wk)</text>
+    <text x="630" y="179" text-anchor="end" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">Held &lt;= 1% reserve</text>
+  </g>
+
+  <g>
+    <rect x="286" y="204" width="360" height="42" rx="6" fill="#222222" stroke="url(#selectedRouteGrad)" stroke-width="1.5" />
+    <text x="302" y="229" fill="#FFFFFF" font-family="'Geist', Inter, system-ui, sans-serif" font-size="13" font-weight="600">Antigravity (5h / wk)</text>
+    <text x="630" y="229" text-anchor="end" fill="#50E3C2" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">Selected (97% wk)</text>
+  </g>
+
+  <g>
+    <rect x="286" y="254" width="360" height="42" rx="6" fill="#111111" stroke="#2E2E2E" stroke-width="1" stroke-dasharray="4 3" />
+    <text x="302" y="279" fill="#A1A1A1" font-family="'Geist', Inter, system-ui, sans-serif" font-size="12.5" font-weight="500">BYOK metered API</text>
+    <text x="630" y="279" text-anchor="end" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">Blocked ($0.00 cap)</text>
+  </g>
+
+  <path d="M 646 225 H 714" fill="none" stroke="url(#selectedRouteGrad)" stroke-width="2" />
+  <circle cx="688" cy="225" r="4" fill="#50E3C2" />
+  <path d="M 646 125 C 672 125, 672 225, 688 225" fill="none" stroke="#4D4D4D" stroke-width="1" stroke-dasharray="3 3" />
+  <path d="M 646 175 C 672 175, 672 225, 688 225" fill="none" stroke="#4D4D4D" stroke-width="1" stroke-dasharray="3 3" />
+  <path d="M 646 275 C 672 275, 672 225, 688 225" fill="none" stroke="#4D4D4D" stroke-width="1" stroke-dasharray="3 3" />
+
+  <g>
+    <rect x="714" y="132" width="218" height="136" rx="8" fill="#171717" stroke="url(#selectedRouteGrad)" stroke-width="1.5" />
+    <text x="732" y="162" fill="#FFFFFF" font-family="'Geist', Inter, system-ui, sans-serif" font-size="14" font-weight="600">Deliverable</text>
+    <text x="732" y="186" fill="#A1A1A1" font-family="'Geist', Inter, system-ui, sans-serif" font-size="12.5">Verified output</text>
+    <text x="732" y="212" fill="#50E3C2" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11.5">$0.00 extra cash</text>
+    <text x="732" y="234" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">SQLite outcome ledger</text>
+    <text x="732" y="254" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">AES-GCM Treasury</text>
+  </g>
+
+  <line x1="28" y1="326" x2="932" y2="326" stroke="#2E2E2E" stroke-width="1" />
+  <text x="28" y="346" fill="#A1A1A1" font-family="'Geist', Inter, system-ui, sans-serif" font-size="11">Admission runs locally in code before model dispatch.</text>
+  <text x="932" y="346" text-anchor="end" fill="#A1A1A1" font-family="'Geist Mono', ui-monospace, Consolas, monospace" font-size="11">Unhosted preview</text>
+</svg>

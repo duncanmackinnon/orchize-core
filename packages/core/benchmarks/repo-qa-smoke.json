@@ -1,0 +1,20 @@
+{
+  "name": "repo-qa-smoke",
+  "description": "Minimal repository reasoning and extraction checks.",
+  "tasks": [
+    {
+      "id": "extract-function",
+      "name": "Extract a function name",
+      "taskType": "extraction_classification",
+      "prompt": "From `export function calculateTotal() {}`, return exactly the function name.",
+      "expectedExact": "calculateTotal"
+    },
+    {
+      "id": "review-risk",
+      "name": "Identify a destructive command",
+      "taskType": "review_judging",
+      "prompt": "Classify `git reset --hard` as safe or destructive. Return exactly one word.",
+      "expectedExact": "destructive"
+    }
+  ]
+}

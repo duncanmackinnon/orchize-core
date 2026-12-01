@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="description" content="Orchize is a local-first AI control layer that routes tasks to deterministic code or connected services based on evidence, quota windows, and cost per accepted outcome." />
+    <title>orchize: Local-first AI orchestration and outcome economics.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="nav-bar">
+      <div class="container nav-inner">
+        <a class="wordmark" href="#top" aria-label="orchize home">orchize</a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a class="nav-link" href="#router">Routing</a>
+          <a class="nav-link" href="#economics">Economics</a>
+          <a class="nav-link" href="#architecture">Architecture</a>
+          <a class="nav-link" href="#boundaries">Boundaries</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a class="nav-cta-secondary" href="#access">Run locally</a>
+          <a class="nav-cta-primary" href="#access">Pilot brief</a>
+          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+
+      <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden>
+        <div class="container mobile-nav-inner">
+          <a href="#router">Routing</a>
+          <a href="#economics">Economics</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#boundaries">Boundaries</a>
+          <a href="#access">Run locally or draft brief</a>
+          <button id="mobile-nav-close" class="button-secondary-sm mobile-nav-close" type="button">Close menu</button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="hero-band" aria-labelledby="hero-title">
+        <div class="hero-mesh" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <h1 id="hero-title">Route every task to the least expensive path that finishes it.</h1>
+          <p class="hero-lead">
+            Orchize sits in front of your connected AI subscriptions, local tools, and API keys. It chooses deterministic code or an adequate model before inference runs, verifies the output, and keeps money and rework visible.
+          </p>
+          <div class="hero-cta-row">
+            <a class="button-primary" href="#router">Inspect the router</a>
+            <a class="button-secondary" href="#access">Draft a pilot brief</a>
+          </div>
+          <p class="hero-note">Local-first private alpha. Unhosted preview.</p>
+
+          <figure class="hero-visual">
+            <img
+              src="./assets/hero-route-schematic.svg"
+              width="960"
+              height="360"
+              fetchpriority="high"
+              alt="Orchize admission router evaluating incoming request across deterministic code, Codex, Antigravity, and BYOK API with zero LLM tokens before delivering a verified output."
+            />
+          </figure>
+        </div>
+      </section>
+
+      <section id="router" class="showcase-band-dark" aria-labelledby="router-title">
+        <div class="container">
+          <div class="band-head">
+            <p class="eyebrow-mono">01 / local admission</p>
+            <h2 id="router-title">Decide locally before inference runs.</h2>
+            <p class="band-lead">
+              Select a scenario or enter a task brief. Policy checks run in browser code with zero model calls or external network traffic.
+            </p>
+          </div>
+
+          <div class="router-controls">
+            <div class="scenario-pills" role="group" aria-label="Admission scenarios">
+              <button type="button" class="tab-ghost is-active" data-scenario="invoice" aria-pressed="true">Invoice check</button>
+              <button type="button" class="tab-ghost" data-scenario="pricing" aria-pressed="false">Pricing memo</button>
+              <button type="button" class="tab-ghost" data-scenario="repo" aria-pressed="false">Repo patch</button>
+              <button type="button" class="tab-ghost" data-scenario="hold" aria-pressed="false">Reserve hold</button>
+            </div>
+
+            <form id="router-form" class="router-input-bar" novalidate>
+              <label for="router-input" class="router-label">Test a brief</label>
+              <div class="router-field-row">
+                <input
+                  id="router-input"
+                  name="brief"
+                  type="text"
+                  maxlength="400"
+                  value="Reconcile 14 supplier invoice totals against purchase order sums."
+                  placeholder="Describe a task to route locally"
+                />
+                <button id="router-submit" type="submit" class="router-action-btn">Route</button>
+                <button id="router-clear" type="button" class="router-clear-btn">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="receipt-surface">
+            <div class="receipt-topbar">
+              <span class="mono-muted">Admission output</span>
+              <span id="router-status" class="status-badge is-ok" role="status" aria-live="polite">Route selected</span>
+            </div>
+
+            <div id="router-empty" class="router-state" hidden>
+              <h3>No brief entered.</h3>
+              <p>Admission needs a task description before checking deterministic shortcuts and quota windows.</p>
+              <button id="router-load-example" type="button" class="button-secondary-sm">Load invoice example</button>
+            </div>
+
+            <div id="router-loading" class="router-state" hidden>
+              <h3>Evaluating local policy.</h3>
+              <p>Checking deterministic rules, quota headroom, and spend boundaries...</p>
+            </div>
+
+            <div id="router-held" class="router-state router-state-held" hidden>
+              <h3>Held before dispatch.</h3>
+              <p id="router-held-reason">Codex and Antigravity are both at or below the 1% reserve threshold, and extra API cash spend is locked at $0.00.</p>
+              <div class="router-recovery">
+                <button id="router-recover-pricing" type="button" class="button-secondary-sm">Switch to pricing handoff</button>
+                <button id="router-recover-invoice" type="button" class="router-action-btn">Run deterministic invoice check</button>
+              </div>
+            </div>
+
+            <div id="router-receipt" class="receipt-grid">
+              <div class="receipt-candidates">
+                <h3>Candidate evaluation</h3>
+                <ul id="candidate-list" class="candidate-list"></ul>
+              </div>
+
+              <div class="receipt-detail">
+                <h3>Admission receipt</h3>
+                <dl class="receipt-dl">
+                  <div>
+                    <dt>admission_cost</dt>
+                    <dd id="rec-admission">Local rules (0 LLM tokens)</dd>
+                  </div>
+                  <div>
+                    <dt>selected_route</dt>
+                    <dd id="rec-route" class="dd-highlight">Deterministic local executor</dd>
+                  </div>
+                  <div>
+                    <dt>extra_cash</dt>
+                    <dd id="rec-cash">$0.00 (no model call)</dd>
+                  </div>
+                  <div>
+                    <dt>approval_boundary</dt>
+                    <dd id="rec-boundary">Local read-only verification</dd>
+                  </div>
+                  <div>
+                    <dt>verification_gate</dt>
+                    <dd id="rec-verify">Typed arithmetic reconciliation</dd>
+                  </div>
+                </dl>
+                <p id="rec-rationale" class="receipt-rationale"></p>
+                <div class="receipt-actions">
+                  <button id="router-copy-json" type="button" class="router-clear-btn">Copy JSON</button>
+                  <span id="router-copy-status" class="mono-ok" role="status" aria-live="polite"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="economics" class="showcase-band-light" aria-labelledby="economics-title">
+        <div class="container">
+          <div class="band-head-light">
+            <p class="eyebrow-mono">02 / outcome economics</p>
+            <h2 id="economics-title">Token price hides the real bill.</h2>
+            <p class="band-lead-light">
+              A cheap draft that forces twenty minutes of manual checking or a frontier retry costs more than picking an adequate path once. Orchize optimizes total cost per accepted deliverable.
+            </p>
+          </div>
+
+          <div class="formula-banner">
+            <span class="eyebrow-mono">Unit metric</span>
+            <p class="formula-code">Cost per accepted outcome = (AI spend + tool overhead + employee review and rework) / Accepted deliverables</p>
+          </div>
+
+          <div class="two-col-editorial">
+            <article class="card-marketing">
+              <h3>For finance and operations</h3>
+              <p>
+                Separate included subscription seats from metered API spend, enforce default $0.00 cash caps per task, and log rejected outputs alongside model usage so low-quality speedups never read as savings.
+              </p>
+            </article>
+
+            <article class="card-marketing">
+              <h3>For engineering teams</h3>
+              <p>
+                Keep arithmetic, exact file lookups, and unambiguous one-line edits off frontier models. Hold new model dispatch at 1% remaining allowance and wrap workspace changes behind diff approvals.
+              </p>
+            </article>
+          </div>
+
+          <div class="table-section">
+            <h3>Workflow comparison</h3>
+            <div class="table-wrap" tabindex="0" aria-label="Workflow comparison table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Dimension</th>
+                    <th scope="col">Direct chat</th>
+                    <th scope="col">Thin API proxy</th>
+                    <th scope="col">Orchize</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Admission</th>
+                    <td data-label="Direct chat">Manual model picker</td>
+                    <td data-label="Thin API proxy">Static cost or latency rule</td>
+                    <td data-label="Orchize">Zero-token local policy + evidence registry</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Non-LLM work</th>
+                    <td data-label="Direct chat">Dispatches model anyway</td>
+                    <td data-label="Thin API proxy">Always calls a remote API</td>
+                    <td data-label="Orchize">Deterministic math, lookup, and 1-line edits first</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Quota windows</th>
+                    <td data-label="Direct chat">Single vendor seat</td>
+                    <td data-label="Thin API proxy">Metered API billing only</td>
+                    <td data-label="Orchize">Tracks 5-hour and weekly pools independently</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Verification</th>
+                    <td data-label="Direct chat">Human checks manually</td>
+                    <td data-label="Thin API proxy">HTTP 200 status only</td>
+                    <td data-label="Orchize">Deterministic canary, schema, and read-back checks</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture" class="band-canvas" aria-labelledby="architecture-title">
+        <div class="container arch-split">
+          <div class="arch-aside">
+            <p class="eyebrow-mono">03 / control layer</p>
+            <h2 id="architecture-title">Five stages from request to receipt.</h2>
+            <p class="band-lead-light">
+              Orchize coordinates connected services without locking work into a single provider interface.
+            </p>
+
+            <div class="surfaces-box">
+              <h3>Open-Core &amp; pluggable adapters</h3>
+              <ul class="surfaces-mono-list">
+                <li>BYOK APIs (OpenAI, Anthropic, Google, OpenRouter)</li>
+                <li>Local OpenAI-compatible endpoints (Ollama, vLLM)</li>
+                <li>Deterministic local executors &amp; offline MockProvider</li>
+                <li>Pluggable quota readers &amp; custom provider plugins</li>
+                <li>Optional enterprise SaaS &amp; governance extensions</li>
+              </ul>
+            </div>
+          </div>
+
+          <ol class="arch-sequence">
+            <li class="arch-step">
+              <span class="step-num">01</span>
+              <div>
+                <h3>Local admission without LLM overhead</h3>
+                <p>Classifies task family, tool scope, and cash bounds in local code before contacting a provider.</p>
+              </div>
+            </li>
+            <li class="arch-step">
+              <span class="step-num">02</span>
+              <div>
+                <h3>Deterministic tools before inference</h3>
+                <p>Resolves exact file lookups, typed arithmetic reconciliation, and unambiguous one-line edits at zero token cost.</p>
+              </div>
+            </li>
+            <li class="arch-step">
+              <span class="step-num">03</span>
+              <div>
+                <h3>Separate 5h and weekly reserve tracking</h3>
+                <p>Holds new runs at 1% remaining allowance and shifts work across ready connected providers without mixing credentials.</p>
+              </div>
+            </li>
+            <li class="arch-step">
+              <span class="step-num">04</span>
+              <div>
+                <h3>Approval-gated diffs and Context Treasury</h3>
+                <p>Keeps workspace writes behind preview diffs while artifact payloads stay in AES-GCM encrypted local storage.</p>
+              </div>
+            </li>
+            <li class="arch-step">
+              <span class="step-num">05</span>
+              <div>
+                <h3>Independent checks and session continuity</h3>
+                <p>Runs arithmetic, test-suite, or schema verification and preserves task state across page reloads and mobile handoff.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="boundaries" class="showcase-band-light" aria-labelledby="boundaries-title">
+        <div class="container">
+          <div class="band-head-light">
+            <p class="eyebrow-mono">04 / evidence boundaries</p>
+            <h2 id="boundaries-title">Verified locally. Honest on open gates.</h2>
+            <p class="band-lead-light">
+              Recorded Milestone A capabilities sit alongside open Milestone B and C verification gates.
+            </p>
+          </div>
+
+          <div class="two-col-editorial">
+            <article class="card-marketing">
+              <h3>Working in local alpha</h3>
+              <ul class="clean-list">
+                <li>Browser and phone work surface paired to the local router with reload and restart recovery.</li>
+                <li>Zero-model deterministic lookup and typed arithmetic reconciliation with canary checks.</li>
+                <li>Cross-provider handoff when Codex weekly quota hits 0% and Antigravity has headroom at $0.00 extra cash.</li>
+                <li>Approval-gated diffs, directory scope attachment, and encrypted local Context Treasury.</li>
+              </ul>
+            </article>
+
+            <article class="card-marketing">
+              <h3>Open gates before broad rollout</h3>
+              <ul class="clean-list">
+                <li>Matched equal-budget comparison trials across held-out tasks (0/30 qualified pairs completed to date).</li>
+                <li>Docker Desktop / WSL2 Linux engine required for sealed container code runs (<code>sealed_only</code> fails closed when stopped).</li>
+                <li>Multi-tenant cloud isolation, user-owned credential auth, and automated retention/deletion remain unfinished.</li>
+                <li>Commercial SaaS pricing and hosted infrastructure remain unfinalized and offline.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="faq-wrap">
+            <h3>Scope questions</h3>
+            <div class="faq-list">
+              <details>
+                <summary>Has Orchize proven monthly AI bill savings yet?</summary>
+                <p>No. Comparative capability-per-dollar advantage against direct provider usage is an open Milestone C evidence gate. Local checks prove routing mechanics and $0 extra cash fallbacks, not universal monthly bill reductions.</p>
+              </details>
+              <details>
+                <summary>Can Orchize intercept a normal ChatGPT or Claude browser tab?</summary>
+                <p>No. Orchize routes work submitted through its own browser work surface, desktop bridge, or supported CLI and MCP connectors. It does not intercept third-party web tabs mid-flight.</p>
+              </details>
+              <details>
+                <summary>How are prompts, artifacts, and pricing handled?</summary>
+                <p>During local alpha, records stay in local SQLite and AES-GCM Context Treasury storage, with policy learning off unless opted in. Commercial pricing is not finalized.</p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="access" class="band-canvas" aria-labelledby="access-title">
+        <div class="container access-split">
+          <div class="access-left">
+            <p class="eyebrow-mono">05 / local access</p>
+            <h2 id="access-title">Inspect the codebase or draft a pilot brief.</h2>
+            <p class="band-lead-light">
+              Run the local work surface directly from this repository, or generate an offline pilot summary for your first recurring workflow.
+            </p>
+
+            <div class="code-editor-mockup">
+              <h3>Local verification commands</h3>
+              <pre><code>npm run build
+npm run web:preview
+npm run test:work-journey</code></pre>
+            </div>
+
+            <button id="open-policy-dialog" type="button" class="button-secondary-sm">Read local data boundary note</button>
+          </div>
+
+          <div class="pilot-card">
+            <h3>Draft a local pilot brief</h3>
+            <p class="form-caption">Unhosted preview: generates a local brief in this browser. Nothing is transmitted.</p>
+
+            <form id="pilot-form" novalidate>
+              <div id="form-error-summary" class="form-error-summary" role="alert" tabindex="-1" hidden></div>
+
+              <div class="form-field">
+                <label for="pilot-email">Work email</label>
+                <input id="pilot-email" name="email" type="email" autocomplete="email" placeholder="name@company.com" required aria-describedby="pilot-email-error" />
+                <p id="pilot-email-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-field">
+                <label for="pilot-role">Primary role</label>
+                <select id="pilot-role" name="role">
+                  <option value="finance-ops">Finance or operations lead</option>
+                  <option value="cto-platform">CTO or platform lead</option>
+                  <option value="operator">Engineer or individual operator</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="pilot-workflow">First recurring workflow to benchmark</label>
+                <textarea id="pilot-workflow" name="workflow" rows="3" maxlength="800" placeholder="Example: Reconcile weekly supplier pricing tables or run isolated 3-file bug fixes" required aria-describedby="pilot-workflow-error"></textarea>
+                <p id="pilot-workflow-error" class="field-error" hidden></p>
+              </div>
+
+              <button id="pilot-submit" type="submit" class="button-primary pilot-submit">Build local brief</button>
+            </form>
+
+            <div id="pilot-output" class="pilot-output" hidden>
+              <div class="pilot-output-top">
+                <h4>Local brief ready</h4>
+                <span class="badge-ok">Browser only</span>
+              </div>
+              <pre id="pilot-brief-text" tabindex="0"></pre>
+              <div class="pilot-output-actions">
+                <button id="pilot-copy" type="button" class="button-secondary-sm">Copy brief</button>
+                <button id="pilot-download" type="button" class="button-secondary-sm">Download JSON</button>
+                <button id="pilot-reset" type="button" class="router-clear-btn light-reset">Reset</button>
+              </div>
+              <p id="pilot-copy-status" class="mono-ok-light" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <a class="wordmark" href="#top" aria-label="orchize home">orchize</a>
+          <p>Local-first private alpha. Unhosted static preview.</p>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#router">Routing</a>
+          <a href="#economics">Economics</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#boundaries">Boundaries</a>
+          <button id="footer-policy-btn" type="button" class="footer-btn">Data boundary</button>
+          <a href="#top">Top</a>
+        </nav>
+      </div>
+    </footer>
+
+    <dialog id="data-policy-dialog" aria-labelledby="data-policy-title">
+      <div class="dialog-head">
+        <h2 id="data-policy-title">Local data boundary and retention status</h2>
+        <button id="close-policy-dialog" type="button" class="nav-cta-secondary">Close</button>
+      </div>
+      <div class="dialog-body">
+        <p>
+          During Milestone A alpha, operational telemetry stays in your local SQLite store and artifact payloads are encrypted with AES-GCM via desktop key storage.
+        </p>
+        <ul class="clean-list">
+          <li>Policy learning from outcomes requires explicit per-task opt-in consent (disabled by default).</li>
+          <li>No cross-customer aggregation, silent prompt sharing, or cross-tenant training exists.</li>
+          <li>Retention schedules, deletion cascades, and tenant isolation remain open gates prior to external beta.</li>
+        </ul>
+      </div>
+      <div class="dialog-foot">
+        <button id="confirm-policy-dialog" type="button" class="button-primary-sm">Done</button>
+      </div>
+    </dialog>
+  </body>
+</html>

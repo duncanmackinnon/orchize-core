@@ -1,0 +1,14 @@
+{
+  "company": "Northstar Components",
+  "currency": "USD millions",
+  "previousQuarter": {
+    "revenue": 100,
+    "costOfGoodsSold": 60,
+    "operatingExpenses": 24
+  },
+  "currentQuarter": {
+    "revenue": 120,
+    "costOfGoodsSold": 78,
+    "operatingExpenses": 27
+  }
+}

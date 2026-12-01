@@ -1,0 +1,27 @@
+{
+  "name": "code-fix-smoke",
+  "description": "Small deterministic coding tasks for comparing a cheap model, frontier model, and fusion panels.",
+  "tasks": [
+    {
+      "id": "off-by-one",
+      "name": "Fix an off-by-one loop",
+      "taskType": "bug_fixing",
+      "prompt": "Fix the JavaScript expression so the loop includes indexes 0, 1, and 2 but not 3. Return exactly: for (let i = 0; i < 3; i++)",
+      "expectedExact": "for (let i = 0; i < 3; i++)"
+    },
+    {
+      "id": "test-expectation",
+      "name": "Repair a test expectation",
+      "taskType": "test_repair",
+      "prompt": "A function add(2, 3) correctly returns 5. Return exactly the corrected Vitest assertion: expect(add(2, 3)).toBe(5);",
+      "expectedExact": "expect(add(2, 3)).toBe(5);"
+    },
+    {
+      "id": "null-guard",
+      "name": "Add a null guard",
+      "taskType": "code_editing",
+      "prompt": "Return one TypeScript line that uses optional chaining to read user.profile.name. Return exactly: const name = user?.profile?.name;",
+      "expectedExact": "const name = user?.profile?.name;"
+    }
+  ]
+}

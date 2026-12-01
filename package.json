@@ -1,0 +1,28 @@
+{
+  "name": "orchize",
+  "version": "0.1.0",
+  "description": "Local-first AI execution runtime and zero-LLM router optimized for cost per accepted outcome.",
+  "type": "module",
+  "bin": {
+    "orchize": "./scripts/orchize-cli.mjs"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -b --pretty false",
+    "build": "npm run build -w @orchize/contracts && npm run build -w @orchize/core",
+    "test": "npm run build && node scripts/run-tests.mjs",
+    "demo": "node scripts/orchize-cli.mjs demo",
+    "eval": "node scripts/orchize-cli.mjs eval",
+    "gateway": "node scripts/orchize-cli.mjs gateway",
+    "inspect": "node scripts/orchize-cli.mjs inspect"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

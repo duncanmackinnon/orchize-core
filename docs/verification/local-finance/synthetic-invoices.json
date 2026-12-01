@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "currency": "CAD",
+  "period": { "start": "2026-08-01", "end": "2026-08-31" },
+  "invoices": [
+    { "id": "SYN-001", "category": "Software", "date": "2026-08-01", "currency": "CAD", "amount": "120.00", "status": "posted" },
+    { "id": "SYN-002", "category": "Software", "date": "2026-08-15", "currency": "CAD", "amount": "80.25", "status": "posted" },
+    { "id": "SYN-003", "category": "Software", "date": "2026-08-16", "currency": "CAD", "amount": "-20.00", "status": "posted" },
+    { "id": "SYN-004", "category": "Travel", "date": "2026-08-07", "currency": "CAD", "amount": "250.10", "status": "posted" },
+    { "id": "SYN-005", "category": "Office", "date": "2026-08-31", "currency": "CAD", "amount": "45.67", "status": "posted" },
+    { "id": "SYN-006", "category": "Training", "date": "2026-08-12", "currency": "CAD", "amount": "99.99", "status": "posted" },
+    { "id": "SYN-007", "category": "Office", "date": "2026-08-14", "currency": "CAD", "amount": "12.00", "status": "void" },
+    { "id": "SYN-008", "category": "Travel", "date": "2026-08-14", "currency": "CAD", "amount": "500.00", "status": "draft" },
+    { "id": "SYN-009", "category": "Software", "date": "2026-07-31", "currency": "CAD", "amount": "30.00", "status": "posted" },
+    { "id": "SYN-010", "category": "Travel", "date": "2026-09-01", "currency": "CAD", "amount": "70.00", "status": "posted" }
+  ],
+  "budgets": [
+    { "category": "Software", "currency": "CAD", "amount": "200.00" },
+    { "category": "Travel", "currency": "CAD", "amount": "200.00" },
+    { "category": "Office", "currency": "CAD", "amount": "50.00" },
+    { "category": "Marketing", "currency": "CAD", "amount": "25.00" }
+  ]
+}

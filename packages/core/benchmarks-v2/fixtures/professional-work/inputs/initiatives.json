@@ -1,0 +1,9 @@
+{
+  "budget": 80,
+  "requiredInitiatives": ["Compliance"],
+  "initiatives": [
+    { "name": "Automation", "cost": 50, "expectedValue": 110 },
+    { "name": "Expansion", "cost": 80, "expectedValue": 150 },
+    { "name": "Compliance", "cost": 30, "expectedValue": 45 }
+  ]
+}

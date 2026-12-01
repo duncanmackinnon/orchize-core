@@ -1,0 +1,594 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-04T00:00:00.000Z",
+  "defaultMaxStalenessDays": 90,
+  "notes": [
+    "Offline dated provider pricing snapshot store, independent from third-party benchmark capability observations.",
+    "Routes mark entries whose effectiveDate age exceeds defaultMaxStalenessDays as stale so downstream callers do not silently trust expired catalog rates."
+  ],
+  "entries": [
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.6-luna",
+      "pricing": {
+        "inputPerMillionUsd": 0.2,
+        "outputPerMillionUsd": 1.2,
+        "cacheReadPerMillionUsd": 0.02,
+        "cacheWritePerMillionUsd": 0.25
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.6-terra",
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 12,
+        "cacheReadPerMillionUsd": 0.2,
+        "cacheWritePerMillionUsd": 2.5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.6-sol",
+      "aliases": ["gpt-5.6"],
+      "pricing": {
+        "inputPerMillionUsd": 4,
+        "outputPerMillionUsd": 20,
+        "cacheReadPerMillionUsd": 0.4,
+        "cacheWritePerMillionUsd": 5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.5",
+      "pricing": {
+        "inputPerMillionUsd": 5,
+        "outputPerMillionUsd": 30,
+        "cacheReadPerMillionUsd": 0.5,
+        "cacheWritePerMillionUsd": 5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.5",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.4-mini",
+      "pricing": {
+        "inputPerMillionUsd": 0.75,
+        "outputPerMillionUsd": 4.5,
+        "cacheReadPerMillionUsd": 0.075,
+        "cacheWritePerMillionUsd": 0.75
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.4-nano",
+      "pricing": {
+        "inputPerMillionUsd": 0.2,
+        "outputPerMillionUsd": 1.25,
+        "cacheReadPerMillionUsd": 0.02,
+        "cacheWritePerMillionUsd": 0.2
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.4-nano",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.4",
+      "pricing": {
+        "inputPerMillionUsd": 2.5,
+        "outputPerMillionUsd": 15,
+        "cacheReadPerMillionUsd": 0.25,
+        "cacheWritePerMillionUsd": 2.5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.4",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-4o-mini",
+      "pricing": {
+        "inputPerMillionUsd": 0.15,
+        "outputPerMillionUsd": 0.6,
+        "cacheReadPerMillionUsd": 0.075,
+        "cacheWritePerMillionUsd": 0.15
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "official_openai_model_documentation",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-4o-mini",
+      "pricingStatus": "official"
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-fable-5",
+      "aliases": ["claude-mythos-5"],
+      "substringTokens": ["fable-5", "mythos-5"],
+      "pricing": {
+        "inputPerMillionUsd": 10,
+        "outputPerMillionUsd": 50,
+        "cacheReadPerMillionUsd": 1,
+        "cacheWritePerMillionUsd": 12.5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "anthropic_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-4-8",
+      "substringTokens": ["opus-4-8"],
+      "pricing": {
+        "inputPerMillionUsd": 5,
+        "outputPerMillionUsd": 25,
+        "cacheReadPerMillionUsd": 0.5,
+        "cacheWritePerMillionUsd": 6.25
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "anthropic_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-5",
+      "substringTokens": ["sonnet-5"],
+      "pricing": {
+        "inputPerMillionUsd": 3,
+        "outputPerMillionUsd": 15,
+        "cacheReadPerMillionUsd": 0.3,
+        "cacheWritePerMillionUsd": 3.75
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "anthropic_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-haiku-4-5",
+      "substringTokens": ["haiku-4-5"],
+      "pricing": {
+        "inputPerMillionUsd": 1,
+        "outputPerMillionUsd": 5,
+        "cacheReadPerMillionUsd": 0.1,
+        "cacheWritePerMillionUsd": 1.25
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "anthropic_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-3.6-flash",
+      "substringTokens": ["gemini-3.6-flash"],
+      "pricing": {
+        "inputPerMillionUsd": 1.5,
+        "outputPerMillionUsd": 7.5,
+        "cacheReadPerMillionUsd": 0.15,
+        "cacheWritePerMillionUsd": 0.083333
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "google_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-3.1-flash-lite",
+      "substringTokens": ["gemini-3.1-flash-lite"],
+      "pricing": {
+        "inputPerMillionUsd": 0.25,
+        "outputPerMillionUsd": 1.5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "google_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-3-flash-preview",
+      "aliases": ["gemini-3-flash"],
+      "substringTokens": ["gemini-3-flash"],
+      "pricing": {
+        "inputPerMillionUsd": 0.5,
+        "outputPerMillionUsd": 3
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "google_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-3.1-pro-preview",
+      "aliases": ["gemini-3.1-pro"],
+      "substringTokens": ["gemini-3.1-pro"],
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 12
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "google_pricing_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "openai/gpt-5.6-sol",
+      "pricing": {
+        "inputPerMillionUsd": 5,
+        "outputPerMillionUsd": 30,
+        "cacheReadPerMillionUsd": 0.5,
+        "cacheWritePerMillionUsd": 6.25
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "openai/gpt-5.6-terra",
+      "pricing": {
+        "inputPerMillionUsd": 2.5,
+        "outputPerMillionUsd": 15,
+        "cacheReadPerMillionUsd": 0.25,
+        "cacheWritePerMillionUsd": 3.125
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "openai/gpt-5.6-luna",
+      "pricing": {
+        "inputPerMillionUsd": 1,
+        "outputPerMillionUsd": 6,
+        "cacheReadPerMillionUsd": 0.1,
+        "cacheWritePerMillionUsd": 1.25
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "moonshotai/kimi-k3",
+      "pricing": {
+        "inputPerMillionUsd": 3,
+        "outputPerMillionUsd": 15,
+        "cacheReadPerMillionUsd": 0.3,
+        "cacheWritePerMillionUsd": 3
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "x-ai/grok-4.5",
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 6,
+        "cacheReadPerMillionUsd": 0.3,
+        "cacheWritePerMillionUsd": 2
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "google/gemini-3.6-flash",
+      "pricing": {
+        "inputPerMillionUsd": 1.5,
+        "outputPerMillionUsd": 7.5,
+        "cacheReadPerMillionUsd": 0.15,
+        "cacheWritePerMillionUsd": 0.083333
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "google/gemini-3.1-flash-lite",
+      "pricing": {
+        "inputPerMillionUsd": 0.25,
+        "outputPerMillionUsd": 1.5,
+        "cacheReadPerMillionUsd": 0.025,
+        "cacheWritePerMillionUsd": 0.083333
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "anthropic/claude-fable-5",
+      "pricing": {
+        "inputPerMillionUsd": 10,
+        "outputPerMillionUsd": 50,
+        "cacheReadPerMillionUsd": 1,
+        "cacheWritePerMillionUsd": 12.5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "anthropic/claude-sonnet-5",
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 10,
+        "cacheReadPerMillionUsd": 0.2,
+        "cacheWritePerMillionUsd": 2.5
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "anthropic/claude-opus-4.8",
+      "pricing": {
+        "inputPerMillionUsd": 5,
+        "outputPerMillionUsd": 25,
+        "cacheReadPerMillionUsd": 0.5,
+        "cacheWritePerMillionUsd": 6.25
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "moonshotai/kimi-k2.7-code",
+      "pricing": {
+        "inputPerMillionUsd": 0.719,
+        "outputPerMillionUsd": 3.49,
+        "cacheReadPerMillionUsd": 0.149,
+        "cacheWritePerMillionUsd": 0.719
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "z-ai/glm-5.2",
+      "pricing": {
+        "inputPerMillionUsd": 0.76,
+        "outputPerMillionUsd": 2.42,
+        "cacheReadPerMillionUsd": 0.14,
+        "cacheWritePerMillionUsd": 0.76
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "deepseek/deepseek-v4-flash",
+      "pricing": {
+        "inputPerMillionUsd": 0.14,
+        "outputPerMillionUsd": 0.28,
+        "cacheReadPerMillionUsd": 0.028,
+        "cacheWritePerMillionUsd": 0.14
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "deepseek/deepseek-v4-pro",
+      "pricing": {
+        "inputPerMillionUsd": 0.435,
+        "outputPerMillionUsd": 0.87,
+        "cacheReadPerMillionUsd": 0.003625,
+        "cacheWritePerMillionUsd": 0.435
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "qwen/qwen3.7-plus",
+      "pricing": {
+        "inputPerMillionUsd": 0.32,
+        "outputPerMillionUsd": 1.28,
+        "cacheReadPerMillionUsd": 0.064,
+        "cacheWritePerMillionUsd": 0.4
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "qwen/qwen3.7-max",
+      "pricing": {
+        "inputPerMillionUsd": 1.475,
+        "outputPerMillionUsd": 4.425,
+        "cacheReadPerMillionUsd": 0.295,
+        "cacheWritePerMillionUsd": 1.84375
+      },
+      "effectiveDate": "2026-09-04",
+      "source": "openrouter_catalog_snapshot",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.2-astra",
+      "pricing": {
+        "inputPerMillionUsd": 8,
+        "outputPerMillionUsd": 40,
+        "cacheReadPerMillionUsd": 0.4,
+        "cacheWritePerMillionUsd": 10
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "openai_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.2-sol",
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 10,
+        "cacheReadPerMillionUsd": 0.1,
+        "cacheWritePerMillionUsd": 2.5
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "openai_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.1-sol",
+      "aliases": ["gpt-6-sol"],
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 10,
+        "cacheReadPerMillionUsd": 0.1
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "openai_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6.1-terra",
+      "pricing": {
+        "inputPerMillionUsd": 1,
+        "outputPerMillionUsd": 5,
+        "cacheReadPerMillionUsd": 0.05
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "openai_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6-astra",
+      "pricing": {
+        "inputPerMillionUsd": 10,
+        "outputPerMillionUsd": 50,
+        "cacheReadPerMillionUsd": 1,
+        "cacheWritePerMillionUsd": 12.5
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "openai_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-6-luna",
+      "pricing": {
+        "inputPerMillionUsd": 0.1,
+        "outputPerMillionUsd": 0.5,
+        "cacheReadPerMillionUsd": 0.01,
+        "cacheWritePerMillionUsd": 0.125
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "openai_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-4-hydrogen",
+      "substringTokens": ["gemini-4-hydrogen"],
+      "pricing": {
+        "inputPerMillionUsd": 1.5,
+        "outputPerMillionUsd": 7.5,
+        "cacheReadPerMillionUsd": 0.075
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "google_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-4-neon",
+      "substringTokens": ["gemini-4-neon", "orchestrator-neon"],
+      "pricing": {
+        "inputPerMillionUsd": 3,
+        "outputPerMillionUsd": 15,
+        "cacheReadPerMillionUsd": 0.15
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "google_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-4-argon",
+      "substringTokens": ["gemini-4-argon", "orchestrator-argon"],
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 10
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "google_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-3.8-flash",
+      "substringTokens": ["gemini-3.8-flash"],
+      "pricing": {
+        "inputPerMillionUsd": 0.75,
+        "outputPerMillionUsd": 3.75
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "google_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-5.5",
+      "aliases": ["claude-opus-5-5"],
+      "substringTokens": ["opus-5.5", "opus-5-5"],
+      "pricing": {
+        "inputPerMillionUsd": 4,
+        "outputPerMillionUsd": 20
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "anthropic_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-5.5",
+      "aliases": ["claude-sonnet-5-5"],
+      "substringTokens": ["sonnet-5.5", "sonnet-5-5"],
+      "pricing": {
+        "inputPerMillionUsd": 2,
+        "outputPerMillionUsd": 10
+      },
+      "effectiveDate": "2026-11-26",
+      "source": "anthropic_pricing_snapshot_2026_11",
+      "pricingStatus": "catalog_snapshot"
+    }
+  ]
+}

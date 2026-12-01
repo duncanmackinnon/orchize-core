@@ -1,0 +1,19 @@
+{
+  "name": "@orchize/core",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/oss-index.js",
+  "types": "dist/oss-index.d.ts",
+  "scripts": {
+    "build": "tsc -b --force && node build.mjs",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "dependencies": {
+    "@orchize/contracts": "0.1.0",
+    "dotenv": "^16.5.0",
+    "ws": "^8.18.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
+  }
+}

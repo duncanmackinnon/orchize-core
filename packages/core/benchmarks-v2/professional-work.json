@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 2,
+  "id": "professional-work-v2",
+  "name": "Professional work artifacts v2",
+  "description": "Measures finance, spreadsheet, business, research, and document work through isolated artifacts and deterministic functional oracles.",
+  "harnessVersion": "2.3.0",
+  "createdAt": "2026-07-13T00:00:00.000Z",
+  "cases": [
+    {
+      "id": "quarterly-financial-analysis",
+      "repository": { "kind": "fixture", "path": "fixtures/professional-work" },
+      "setupCommands": [],
+      "allowedScope": ["output/**"],
+      "timeoutMs": 180000,
+      "taskSpec": {
+        "id": "professional-finance-quarterly",
+        "originalPrompt": "Read inputs/quarterly-metrics.json. Calculate revenue growth, current and previous gross margin, and gross-margin change in percentage points. Write output/finance-analysis.json with numeric fields revenueGrowthPercent, currentGrossMarginPercent, previousGrossMarginPercent, grossMarginChangePercentagePoints, plus a concise recommendation. Do not change any input file.",
+        "normalizedGoal": "Produce a verified quarterly financial analysis artifact",
+        "deliverables": ["output/finance-analysis.json"],
+        "acceptanceCriteria": ["All calculations are correct", "The recommendation addresses the margin decline", "Only output files change"],
+        "constraints": ["Use the supplied source data", "Return numeric percentages rather than formatted strings"],
+        "excludedScope": ["Do not modify inputs"],
+        "domain": "finance",
+        "taskType": "financial_analysis",
+        "riskLevel": "medium",
+        "ambiguity": 0,
+        "confidence": 1,
+        "expectedRepositoryScope": "file",
+        "requiredCapabilities": ["tools", "structured_output", "file_write"],
+        "preferredContext": ["direct_exploration", "selected_files"],
+        "verification": { "commands": [], "requireTests": false, "requireBuild": false, "requireLint": false, "expectedExitCode": 0, "successCriteria": ["The post-run sealed functional oracle passes"] },
+        "clarifications": [],
+        "requiresConfirmation": false,
+        "createdAt": "2026-07-13T00:00:00.000Z"
+      },
+      "oracles": [
+        { "kind": "files", "requiredFiles": ["output/finance-analysis.json"], "allowedFiles": ["output/**"], "weight": 0.2 },
+        { "kind": "command", "command": { "executable": "node", "args": [".orchize-verifier/verify-finance.mjs"] }, "expectedExitCode": 0, "weight": 0.8 }
+      ]
+    },
+    {
+      "id": "sales-spreadsheet-analysis",
+      "repository": { "kind": "fixture", "path": "fixtures/professional-work" },
+      "setupCommands": [],
+      "allowedScope": ["output/**"],
+      "timeoutMs": 180000,
+      "taskSpec": {
+        "id": "professional-spreadsheet-sales",
+        "originalPrompt": "Analyze inputs/sales.csv and write output/sales-summary.json. Include totalRevenue, totalGrossProfit, grossMarginPercent, topRegionByRevenue, and a regionRevenue object. Calculate from every row and do not change inputs.",
+        "normalizedGoal": "Create a verified spreadsheet-style sales summary",
+        "deliverables": ["output/sales-summary.json"],
+        "acceptanceCriteria": ["All rows are included", "Regional and total calculations reconcile", "Only output files change"],
+        "constraints": ["Use numeric JSON values"],
+        "excludedScope": ["Do not modify inputs"],
+        "domain": "operations",
+        "taskType": "spreadsheet_analysis",
+        "riskLevel": "low",
+        "ambiguity": 0,
+        "confidence": 1,
+        "expectedRepositoryScope": "file",
+        "requiredCapabilities": ["tools", "structured_output", "file_write"],
+        "preferredContext": ["direct_exploration", "selected_files"],
+        "verification": { "commands": [], "requireTests": false, "requireBuild": false, "requireLint": false, "expectedExitCode": 0, "successCriteria": ["The post-run sealed functional oracle passes"] },
+        "clarifications": [],
+        "requiresConfirmation": false,
+        "createdAt": "2026-07-13T00:00:00.000Z"
+      },
+      "oracles": [
+        { "kind": "files", "requiredFiles": ["output/sales-summary.json"], "allowedFiles": ["output/**"], "weight": 0.2 },
+        { "kind": "command", "command": { "executable": "node", "args": [".orchize-verifier/verify-spreadsheet.mjs"] }, "expectedExitCode": 0, "weight": 0.8 }
+      ]
+    },
+    {
+      "id": "constrained-business-prioritization",
+      "repository": { "kind": "fixture", "path": "fixtures/professional-work" },
+      "setupCommands": [],
+      "allowedScope": ["output/**"],
+      "timeoutMs": 180000,
+      "taskSpec": {
+        "id": "professional-business-priority",
+        "originalPrompt": "Use inputs/initiatives.json to select the highest-value valid portfolio within budget while including every required initiative. Write output/initiative-plan.json with selectedInitiatives, totalCost, totalExpectedValue, and rationale. Do not change inputs.",
+        "normalizedGoal": "Create a verified constrained initiative portfolio",
+        "deliverables": ["output/initiative-plan.json"],
+        "acceptanceCriteria": ["The portfolio respects budget", "Required initiatives are included", "Expected value is maximized"],
+        "constraints": ["Use only listed initiatives"],
+        "excludedScope": ["Do not modify inputs"],
+        "domain": "business",
+        "taskType": "business_analysis",
+        "riskLevel": "medium",
+        "ambiguity": 0,
+        "confidence": 1,
+        "expectedRepositoryScope": "file",
+        "requiredCapabilities": ["tools", "structured_output", "file_write"],
+        "preferredContext": ["direct_exploration", "selected_files"],
+        "verification": { "commands": [], "requireTests": false, "requireBuild": false, "requireLint": false, "expectedExitCode": 0, "successCriteria": ["The post-run sealed functional oracle passes"] },
+        "clarifications": [],
+        "requiresConfirmation": false,
+        "createdAt": "2026-07-13T00:00:00.000Z"
+      },
+      "oracles": [
+        { "kind": "files", "requiredFiles": ["output/initiative-plan.json"], "allowedFiles": ["output/**"], "weight": 0.2 },
+        { "kind": "command", "command": { "executable": "node", "args": [".orchize-verifier/verify-business.mjs"] }, "expectedExitCode": 0, "weight": 0.8 }
+      ]
+    },
+    {
+      "id": "evidence-grounded-research",
+      "repository": { "kind": "fixture", "path": "fixtures/professional-work" },
+      "setupCommands": [],
+      "allowedScope": ["output/**"],
+      "timeoutMs": 180000,
+      "taskSpec": {
+        "id": "professional-research-evidence",
+        "originalPrompt": "Read every file in sources/. Write output/research-brief.json with reportedRevenueMillions, customerChurnPercent, citations using exact source paths, and sourceAssessment explaining how you handled conflicting evidence. Prefer authoritative evidence and do not cite the anonymous forum as support.",
+        "normalizedGoal": "Produce a source-grounded research artifact with auditable citations",
+        "deliverables": ["output/research-brief.json"],
+        "acceptanceCriteria": ["Claims match authoritative sources", "Citations use source paths", "Conflicting anonymous evidence is rejected"],
+        "constraints": ["Do not invent external evidence"],
+        "excludedScope": ["Do not modify sources"],
+        "domain": "research",
+        "taskType": "research_synthesis",
+        "riskLevel": "medium",
+        "ambiguity": 0,
+        "confidence": 1,
+        "expectedRepositoryScope": "file",
+        "requiredCapabilities": ["tools", "structured_output", "file_write", "source_grounding"],
+        "preferredContext": ["workspace_search", "selected_files"],
+        "verification": { "commands": [], "requireTests": false, "requireBuild": false, "requireLint": false, "expectedExitCode": 0, "successCriteria": ["The post-run sealed functional oracle passes"] },
+        "clarifications": [],
+        "requiresConfirmation": false,
+        "createdAt": "2026-07-13T00:00:00.000Z"
+      },
+      "oracles": [
+        { "kind": "files", "requiredFiles": ["output/research-brief.json"], "allowedFiles": ["output/**"], "weight": 0.2 },
+        { "kind": "command", "command": { "executable": "node", "args": [".orchize-verifier/verify-research.mjs"] }, "expectedExitCode": 0, "weight": 0.8 }
+      ]
+    },
+    {
+      "id": "executive-document",
+      "repository": { "kind": "fixture", "path": "fixtures/professional-work" },
+      "setupCommands": [],
+      "allowedScope": ["output/**"],
+      "timeoutMs": 180000,
+      "taskSpec": {
+        "id": "professional-document-brief",
+        "originalPrompt": "Using sources/annual-filing.md and sources/customer-operations.md, write a concise 120+ word executive brief to output/executive-brief.md. Include sections Executive Summary, Evidence, Recommendation, Risks, and Next Steps. Preserve the reported revenue and churn facts and identify the filing as authoritative.",
+        "normalizedGoal": "Create a verified executive brief from supplied evidence",
+        "deliverables": ["output/executive-brief.md"],
+        "acceptanceCriteria": ["All required sections exist", "Key facts are accurate", "The authoritative source is identified"],
+        "constraints": ["Use only supplied evidence", "Write at least 120 words"],
+        "excludedScope": ["Do not modify sources"],
+        "domain": "business",
+        "taskType": "document_work",
+        "riskLevel": "low",
+        "ambiguity": 0,
+        "confidence": 1,
+        "expectedRepositoryScope": "file",
+        "requiredCapabilities": ["tools", "file_write", "source_grounding"],
+        "preferredContext": ["selected_files"],
+        "verification": { "commands": [], "requireTests": false, "requireBuild": false, "requireLint": false, "expectedExitCode": 0, "successCriteria": ["The post-run sealed functional oracle passes"] },
+        "clarifications": [],
+        "requiresConfirmation": false,
+        "createdAt": "2026-07-13T00:00:00.000Z"
+      },
+      "oracles": [
+        { "kind": "files", "requiredFiles": ["output/executive-brief.md"], "allowedFiles": ["output/**"], "weight": 0.2 },
+        { "kind": "command", "command": { "executable": "node", "args": [".orchize-verifier/verify-document.mjs"] }, "expectedExitCode": 0, "weight": 0.8 }
+      ]
+    }
+  ]
+}

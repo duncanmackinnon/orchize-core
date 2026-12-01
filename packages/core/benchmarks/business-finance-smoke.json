@@ -1,0 +1,27 @@
+{
+  "name": "business-finance-smoke",
+  "description": "Low-cost deterministic checks for finance, business, and research routing.",
+  "tasks": [
+    {
+      "id": "gross-margin",
+      "name": "Calculate gross margin",
+      "taskType": "financial_analysis",
+      "prompt": "Revenue is $120 and cost of goods sold is $90. Calculate gross margin percentage. Return exactly: 25%",
+      "expectedExact": "25%"
+    },
+    {
+      "id": "business-priority",
+      "name": "Identify the constrained business priority",
+      "taskType": "business_analysis",
+      "prompt": "A team can fund only one initiative. Project A returns $180k on $100k cost; Project B returns $150k on $50k cost. Choose the higher ROI project. Return exactly: Project B",
+      "expectedExact": "Project B"
+    },
+    {
+      "id": "source-quality",
+      "name": "Prefer primary evidence",
+      "taskType": "research_synthesis",
+      "prompt": "Choose the stronger source for a public company's reported annual revenue: its filed annual report or an anonymous forum post. Return exactly: filed annual report",
+      "expectedExact": "filed annual report"
+    }
+  ]
+}
