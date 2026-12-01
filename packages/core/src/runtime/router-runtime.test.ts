@@ -5402,10 +5402,14 @@ it("does not stall task completion on slow post-turn liveCapacitySync while raci
 
     const syncCalls: Array<{ maxAgeMs?: number }> = [];
     const releaseResolvers: Array<() => void> = [];
+    let settledSyncCalls = 0;
     const slowLiveSync = async (options?: { providers?: string[]; maxAgeMs?: number }) => {
       syncCalls.push({ maxAgeMs: options?.maxAgeMs });
       await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, 1_000);
+        const timer = setTimeout(() => {
+          settledSyncCalls++;
+          resolve();
+        }, 3_000);
         timer.unref?.();
         releaseResolvers.push(() => {
           clearTimeout(timer);
@@ -5452,8 +5456,9 @@ it("does not stall task completion on slow post-turn liveCapacitySync while raci
     assert.equal(details.run.status, "completed", details.run.error);
     assert.equal(syncCalls[0]?.maxAgeMs, 60_000, "healthy >5% measurement uses 60s pre-route maxAgeMs");
     assert.equal(syncCalls[1]?.maxAgeMs, 0, "post-turn sync requests fresh update");
-    // Pre-route bounded at 200ms + post-turn bounded at 50ms => total << 1s+1s = 2000ms
-    assert.ok(elapsedMs < 900, `expected bounded pre-route/post-turn sync (< 900ms), got ${Math.round(elapsedMs)}ms`);
+    // Pre-route bounded at 200ms + post-turn bounded at 50ms => completes well before either 3s sync resolves.
+    assert.equal(settledSyncCalls, 0, "execute() must return before slow pre-route/post-turn syncs resolve");
+    assert.ok(elapsedMs < 2_500, `expected bounded pre-route/post-turn sync (< 2500ms), got ${Math.round(elapsedMs)}ms`);
     for (const release of releaseResolvers) release();
   } finally {
     telemetry.close();
@@ -5598,10 +5603,14 @@ it("RouterRuntime bounds slow pre-route sync when one subscription is healthy (>
 
     const syncCalls: Array<{ maxAgeMs?: number }> = [];
     const releaseResolvers: Array<() => void> = [];
+    let settledSyncCalls = 0;
     const slowLiveSync = async (options?: { providers?: string[]; maxAgeMs?: number }) => {
       syncCalls.push({ maxAgeMs: options?.maxAgeMs });
       await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, 1_000);
+        const timer = setTimeout(() => {
+          settledSyncCalls++;
+          resolve();
+        }, 3_000);
         timer.unref?.();
         releaseResolvers.push(() => {
           clearTimeout(timer);
@@ -5647,7 +5656,8 @@ it("RouterRuntime bounds slow pre-route sync when one subscription is healthy (>
     const details = runtime.getRunDetails(task.id);
     assert.equal(details.run.status, "completed", details.run.error);
     assert.equal(syncCalls[0]?.maxAgeMs, 10_000, "cautious (1%,5%] band still requests 10s background maxAgeMs");
-    assert.ok(elapsedMs < 900, `expected bounded pre-route/post-turn sync (< 900ms), got ${Math.round(elapsedMs)}ms`);
+    assert.equal(settledSyncCalls, 0, "execute() must return before slow pre-route/post-turn syncs resolve");
+    assert.ok(elapsedMs < 2_500, `expected bounded pre-route/post-turn sync (< 2500ms), got ${Math.round(elapsedMs)}ms`);
     for (const release of releaseResolvers) release();
   } finally {
     telemetry.close();
