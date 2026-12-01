@@ -84,7 +84,7 @@ function dpapi(operation: "Protect" | "Unprotect", input: Buffer): Promise<Buffe
     let size = 0;
     let failed = false;
     const fail = () => { failed = true; child.kill(); };
-    const timer = setTimeout(fail, 10_000);
+    const timer = setTimeout(fail, 30_000);
     child.on("error", () => { clearTimeout(timer); reject(new Error(FAILURE)); });
     child.stdin.on("error", fail);
     child.stdout.on("data", (chunk: Buffer) => {

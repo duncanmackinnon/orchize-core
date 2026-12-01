@@ -123,9 +123,13 @@ export async function captureManagedIntegrationPlan(
 export async function canonicalManagedEnvironmentPath(
   requestedPath: string
 ): Promise<string> {
+  const rawRoot = path.resolve(MANAGED_ENV_ROOT);
   const root = await realpath(MANAGED_ENV_ROOT);
   const candidate = path.resolve(requestedPath);
-  if (!requestedPath || !isInside(root, candidate) || candidate === root) {
+  const lexicallyInside =
+    (isInside(root, candidate) && candidate !== root) ||
+    (isInside(rawRoot, candidate) && candidate !== rawRoot);
+  if (!requestedPath || !lexicallyInside) {
     throw new Error("Environment path is outside Orchize managed storage.");
   }
   const lexical = await lstat(candidate);
@@ -133,7 +137,7 @@ export async function canonicalManagedEnvironmentPath(
     throw new Error("Managed environment links and junctions are not permitted.");
   }
   const canonical = await realpath(candidate);
-  if (!isInside(root, canonical)) {
+  if (!isInside(root, canonical) || canonical === root) {
     throw new Error("Environment real path is outside Orchize managed storage.");
   }
   const info = await stat(canonical);

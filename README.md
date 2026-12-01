@@ -115,4 +115,6 @@ Open [`site/index.html`](site/index.html) locally in any browser to inspect Orch
 
 ---
 
-*License & distribution notice: This repository snapshot preserves the existing source notices pending final maintainer sign-off on outbound licensing and publication.*
+## License
+
+Orchize Open-Core is licensed under the [Apache License 2.0](LICENSE) — see [NOTICE](NOTICE) for copyright and brand attribution (prior source notices preserved in [notices/PRIOR-MIT-NOTICE.txt](notices/PRIOR-MIT-NOTICE.txt)).

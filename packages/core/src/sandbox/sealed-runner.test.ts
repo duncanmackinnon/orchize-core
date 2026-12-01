@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { link, mkdir, mkdtemp, readFile, readdir, symlink, writeFile } from "node:fs/promises";
+import { link, mkdir, mkdtemp, readFile, readdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -208,7 +208,8 @@ describe("SealedDockerRunner", () => {
     const mounts = collector.args.filter((_arg, index) => collector.args[index - 1] === "--mount");
     assert.equal(mounts.length, 2);
     assert.ok(mounts.some(mount => /type=volume,source=orchize-output-.*target=\/orchize\/outputs,readonly,volume-nocopy/u.test(mount)));
-    assert.ok(mounts.includes(`type=bind,source=${fixture.request.outputDirectory},target=/orchize/export`));
+    const canonicalOutputDir = await realpath(fixture.request.outputDirectory);
+    assert.ok(mounts.includes(`type=bind,source=${canonicalOutputDir},target=/orchize/export`));
     assert.ok(!mounts.some(mount => mount.includes(fixture.request.inputDirectory) || mount.includes(fixture.request.verifier.directory)));
     assert.ok(collector.args.includes("/usr/local/bin/node"));
     assert.ok(processRunner.invocations.findIndex(invocation => invocation.args[0] === "pause") < processRunner.invocations.indexOf(collector));

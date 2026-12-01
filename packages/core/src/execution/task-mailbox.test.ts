@@ -207,7 +207,8 @@ test("two independent processes cannot both commit a revision based on the same 
       });
       process.send({ status: "ready", version });
     `;
-    const child = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", source], { stdio: ["ignore", "ignore", "pipe", "ipc"] });
+    const loaderArgs = import.meta.url.endsWith(".ts") ? ["--import", "tsx"] : [];
+    const child = spawn(process.execPath, [...loaderArgs, "--input-type=module", "-e", source], { stdio: ["ignore", "ignore", "pipe", "ipc"] });
     children.push(child);
     let readyResolve!: (value: unknown) => void, resultResolve!: (value: { status: string; code?: string; version?: number }) => void;
     let readyReject!: (reason: Error) => void, resultReject!: (reason: Error) => void;

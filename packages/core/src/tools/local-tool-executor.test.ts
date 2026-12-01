@@ -4,6 +4,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   rm,
   symlink,
   writeFile
@@ -565,7 +566,7 @@ describe("LocalToolExecutor process control", () => {
       requiresApproval: false
     });
 
-    assert.equal(path.resolve(received?.workspace ?? ""), path.resolve(workspace));
+    assert.equal(path.resolve(received?.workspace ?? ""), await realpath(workspace));
     assert.match(received?.command.executable ?? "", /npm(?:\.cmd)?$/i);
     assert.deepEqual(received?.command.args, ["test"]);
     assert.equal(result.metadata?.executionBoundary, "sealed_runner");

@@ -24,4 +24,10 @@ Do **not** expose `OrchizeCoreServer` directly to the public internet or behind 
 
 ## Reporting a vulnerability
 
-*Maintainer security contact pending final publication sign-off.* Do not open public GitHub issues for suspected security vulnerabilities, credential exposures, or sandbox escapes. Use GitHub Private Vulnerability Reporting once enabled on the public repository.
+Do not open public GitHub issues for suspected security vulnerabilities, credential exposures, or sandbox escapes.
+
+Report vulnerabilities privately through GitHub Security Advisories:
+
+- **Private Vulnerability Reporting:** https://github.com/duncanmackinnon/orchize-core/security/advisories/new
+
+Include reproduction steps, affected files or versions, and potential impact. Maintainer triage targets an initial acknowledgment within 5 business days and coordinated disclosure once a fix is verified.

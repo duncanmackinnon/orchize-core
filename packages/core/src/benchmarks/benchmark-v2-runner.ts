@@ -1352,6 +1352,7 @@ function assertLexicallyContained(
 }
 
 async function safeFixturePath(root: string, relative: string): Promise<string> {
+  const canonicalRoot = await realpath(root);
   const candidate = path.resolve(root, relative);
   assertLexicallyContained(
     root,
@@ -1364,7 +1365,7 @@ async function safeFixturePath(root: string, relative: string): Promise<string> 
   }
   const canonical = await realpath(candidate);
   assertLexicallyContained(
-    root,
+    canonicalRoot,
     canonical,
     `Benchmark oracle real path escapes its fixture: ${relative}`
   );

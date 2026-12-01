@@ -55,7 +55,8 @@ test("independent processes race for one durable delegate dispatch claim", { tim
       });
       process.send({status: "ready"});
     `;
-    const child = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", source], { stdio: ["ignore", "ignore", "pipe", "ipc"] });
+    const loaderArgs = import.meta.url.endsWith(".ts") ? ["--import", "tsx"] : [];
+    const child = spawn(process.execPath, [...loaderArgs, "--input-type=module", "-e", source], { stdio: ["ignore", "ignore", "pipe", "ipc"] });
     children.push(child);
     let readyResolve!: () => void, readyReject!: (error: Error) => void;
     let resultResolve!: (value: string) => void, resultReject!: (error: Error) => void;

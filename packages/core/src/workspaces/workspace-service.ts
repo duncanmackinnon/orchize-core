@@ -302,7 +302,8 @@ export class WorkspaceService {
       return this.requireAvailable(selected);
     }
     if (input.workspacePath?.trim()) {
-      const requested = path.resolve(input.workspacePath.trim());
+      const rawRequested = path.resolve(input.workspacePath.trim());
+      const requested = await realpath(rawRequested).catch(() => rawRequested);
       let selected = this.findByPath(requested);
       if (!selected && this.desktopPath && samePath(requested, this.desktopPath)) {
         selected = await this.attach(
