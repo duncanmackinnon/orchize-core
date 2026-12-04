@@ -163,15 +163,30 @@ export function selectCapacityPreferredCandidate(
         quality(right) - quality(left)
     )[0];
   }
+  // Nothing clears the floor. When the optimizer already proposed a route on
+  // an advised subscription, keep it: switching to a higher unproven prior is
+  // an escalation the evidence does not justify, and the optimizer has already
+  // weighed that prior against its cost.
+  if (
+    (route.models?.length ?? 0) > 0 &&
+    route.models.every((model) => executable.has(model.provider) && advisedProviders.has(model.provider))
+  ) {
+    return undefined;
+  }
   // Never promote a sub-floor candidate over an existing non-human-review route
   // or a route that already clears the floor / matches sub-floor quality.
+  // Equal priors (for example reasoning-effort variants of one model, which
+  // share one benchmark prior) resolve to the least opportunity cost and the
+  // lowest effort, never to whichever variant happens to be listed first.
   const bestSubFloor = [...candidates].sort(
     (left, right) =>
       isCandidatePenalized(left, options?.penalizeModelIds) -
         isCandidatePenalized(right, options?.penalizeModelIds) ||
       isAutomaticEligible(right) - isAutomaticEligible(left) ||
       quality(right) - quality(left) ||
-      left.expectedCostUsd - right.expectedCostUsd
+      left.expectedCostUsd - right.expectedCostUsd ||
+      cost(left) - cost(right) ||
+      effort(left) - effort(right)
   )[0];
   if (!bestSubFloor) return undefined;
   if ((route.models?.length ?? 0) > 0) {
