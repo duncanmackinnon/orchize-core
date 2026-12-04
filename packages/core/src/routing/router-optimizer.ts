@@ -75,6 +75,12 @@ export interface RouteConstraints {
   verificationRequired?: boolean;
   /** Currently warm provider:modelId keys to price session-switch overhead. */
   currentModelKeys?: string[];
+  /**
+   * provider:modelId keys whose provider-side prompt cache is likely still
+   * warm (used within the provider's cache lifetime, in any conversation).
+   * Only affects routes whose descriptor declares a cacheable harness prefix.
+   */
+  promptCacheWarmModelKeys?: string[];
   /** Multi-signal contextual routing assessment extracted prior to candidate ranking. */
   routingSignals?: RoutingContextSignals;
   /** Time-decayed Beta-Binomial outcome priors keyed by `${bucket}|${modelKey}`. */
@@ -539,11 +545,10 @@ export class RouterOptimizer {
         ? externalCapabilityPrior(capabilityAssessment)
         : undefined;
       const isSubscriptionCapacityModel = usesSubscriptionAllowance(model);
-      const routeTokens = routeTokenEstimate(
+      const routeTokens = withHarnessPrefix(
         model,
-        task,
-        constraints,
-        tokenEstimate
+        routeTokenEstimate(model, task, constraints, tokenEstimate),
+        constraints
       );
       const measuredTokens = routeTokens.source === "local_outcomes";
       const rawEstimatedCostUsd = estimateDescriptorCost(
@@ -2301,6 +2306,36 @@ function routeTokenEstimate(
     }
   }
   return { ...heuristic, source: "task_heuristic" };
+}
+
+/** Share of a cached prefix token that counts against usage, as in quota-burn calibration. */
+const CACHED_PREFIX_TOKEN_WEIGHT = 0.1;
+
+/**
+ * Subscription CLIs send their own instructions with every request. That
+ * fixed prefix (about 16k input tokens for Codex exec, about 12k for
+ * Antigravity, under 1k for Orchize's Claude Code call) is part of what a
+ * route costs, and it dominates short prompts, so it must be priced before
+ * routes on different providers are compared. Where the provider caches the
+ * prefix, a model used within the cache lifetime pays a tenth of it and a cold
+ * one pays all of it: switching models gives up a warm cache.
+ * Locally measured token medians already include the prefix.
+ */
+export function withHarnessPrefix(
+  model: ModelDescriptor,
+  estimate: RouteTokenEstimate,
+  constraints: Pick<RouteConstraints, "promptCacheWarmModelKeys">
+): RouteTokenEstimate {
+  if (estimate.source === "local_outcomes") return estimate;
+  const prefix = model.metadata?.harnessInputTokens;
+  if (typeof prefix !== "number" || !Number.isFinite(prefix) || prefix <= 0) return estimate;
+  const warm =
+    model.metadata?.harnessPromptCacheable === true &&
+    (constraints.promptCacheWarmModelKeys ?? []).includes(`${model.provider}:${model.id}`);
+  return {
+    ...estimate,
+    input: estimate.input + Math.round(prefix * (warm ? CACHED_PREFIX_TOKEN_WEIGHT : 1))
+  };
 }
 
 function computeUnderReasoningAdjustment(
