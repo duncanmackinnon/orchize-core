@@ -2,6 +2,12 @@
 
 All notable changes to Orchize Open-Core are documented here.
 
+## [Unreleased]
+
+### Added
+- **More zero-model answers** (`execution/local-answers.ts`): percentage change, weekday and calendar-day counts between ISO dates, and the sum, average, minimum, maximum or range of a listed set of numbers, all in exact decimal arithmetic. A handler answers only when it understands every sentence of the prompt and declines unstated conventions and rounding ties.
+- **Exact-response reuse** (`runtime/response-cache.ts`): an identical prompt-only, Read Only request with the same routing settings reuses the earlier checked model answer with zero model calls. The receipt records the source run and the tokens avoided. Time-sensitive and variety-seeking prompts, tool-using answers, failed checks and rejected answers are never reused. Set `ORCHIZE_RESPONSE_CACHE=off` to disable it or `ORCHIZE_RESPONSE_CACHE_MAX_AGE_HOURS` to shorten the seven-day window.
+
 ## [0.1.0-preview] — 2026-12-01
 
 ### Added

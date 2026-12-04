@@ -106,6 +106,13 @@ import {
   recognizeDeterministicWorkspaceRequest
 } from "../execution/deterministic-workspace.js";
 import { localArithmetic } from "../execution/local-arithmetic.js";
+import {
+  avoidedUsage,
+  cacheSourceProblem,
+  DEFAULT_RESPONSE_CACHE,
+  RESPONSE_CACHE_EXECUTOR,
+  responseCacheKey
+} from "./response-cache.js";
 import { BACKEND_DELEGATE_ROLES, DelegateStaging, delegateMailboxScope, type DelegateRequestManifest } from "../execution/delegate-staging.js";
 import { ToolRegistry } from "../tools/tool-registry.js";
 import { compareRuns } from "./run-comparison.js";
@@ -1408,6 +1415,7 @@ export class RouterRuntime extends EventEmitter {
       }
       if (await this.tryDeterministicWorkspaceTask(task, startedAt)) return;
       if (await this.tryLocalArithmetic(task)) return;
+      if (await this.tryResponseCache(task)) return;
       await this.compileAndPlan(task);
       if (
         task.status === "awaiting_spec_confirmation" ||
@@ -2675,6 +2683,111 @@ export class RouterRuntime extends EventEmitter {
       modelCalls: 0, inputTokens: 0, outputTokens: 0, modelCostUsd: 0
     });
     await this.finish(task, result.output);
+    return true;
+  }
+
+  /** Response-cache index: reuse key -> most recent eligible source run id. Built lazily from run history. */
+  private responseCacheIndex?: Map<string, string>;
+
+  private responseCacheOptions() {
+    return this.config.responseCache ?? DEFAULT_RESPONSE_CACHE;
+  }
+
+  private responseCacheSourceProblem(source: AgentRun, now = Date.now()): string | undefined {
+    return cacheSourceProblem(source, {
+      events: this.telemetry.listRunEvents(source.id),
+      toolInvocationCount: this.telemetry.listToolInvocations(source.id).length
+    }, now, this.responseCacheOptions());
+  }
+
+  private ensureResponseCacheIndex(): Map<string, string> {
+    if (this.responseCacheIndex) return this.responseCacheIndex;
+    const index = new Map<string, string>();
+    const runs = this.telemetry.listTasks()
+      .filter(run => run.status === "completed" && run.turns > 0 && run.result)
+      .sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
+    for (const run of runs) {
+      const key = responseCacheKey(run);
+      if (key) index.set(key, run.id);
+    }
+    this.responseCacheIndex = index;
+    return index;
+  }
+
+  /** Called when a run completes so a later identical request can reuse it. */
+  private rememberResponse(task: AgentTask): void {
+    if (!this.responseCacheIndex || !(task.turns > 0)) return;
+    const key = responseCacheKey(task);
+    if (key) this.responseCacheIndex.set(key, task.id);
+  }
+
+  private async tryResponseCache(task: AgentTask): Promise<boolean> {
+    const options = this.responseCacheOptions();
+    if (!options.enabled || task.routePlan || task.turns > 0 ||
+        this.telemetry.listSteps(task.id).some((step) => step.kind === "model")) {
+      return false;
+    }
+    const selection = this.telemetry.listRunEvents(task.id)
+      .find((event) => event.type === "execution.deterministic_selected");
+    if (selection && selection.payload.executor !== RESPONSE_CACHE_EXECUTOR) return false;
+    if (task.taskSpec && !selection) return false;
+    const key = responseCacheKey(task);
+    if (!key) return false;
+    const index = this.ensureResponseCacheIndex();
+    const sourceId = typeof selection?.payload.sourceRunId === "string" ? selection.payload.sourceRunId : index.get(key);
+    if (!sourceId || sourceId === task.id) return false;
+    const source = this.telemetry.getRun(sourceId);
+    if (!source || responseCacheKey(source) !== key) {
+      if (!selection) index.delete(key);
+      return false;
+    }
+    const problem = this.responseCacheSourceProblem(source);
+    if (problem) {
+      if (!selection) {
+        index.delete(key);
+        return false;
+      }
+      throw new Error("The earlier answer selected for reuse is no longer valid (" + problem + "). Submit the request again.");
+    }
+    const answer = source.result!;
+    const resultSha256 = sha256(answer);
+    if (selection && selection.payload.sourceResultSha256 !== resultSha256) {
+      throw new Error("The earlier answer selected for reuse changed. Submit the request again.");
+    }
+    const avoided = avoidedUsage(source);
+    if (!selection) {
+      const compiled = source.taskSpec ?? this.taskCompiler.compile(task.originalPrompt, { workspacePath: task.workspacePath });
+      task.taskSpec = {
+        ...compiled,
+        acceptanceCriteria: [...compiled.acceptanceCriteria, "Reuse the verified answer to an identical earlier request with zero model calls"],
+        verification: { commands: [], requireTests: false, requireBuild: false, requireLint: false, expectedExitCode: 0,
+          successCriteria: compiled.verification.successCriteria },
+        requiresConfirmation: false,
+        clarifications: []
+      };
+      await this.persist(task, "task_spec.compiled", { taskSpec: task.taskSpec, compiler: RESPONSE_CACHE_EXECUTOR });
+      await this.persist(task, "execution.deterministic_selected", {
+        executor: RESPONSE_CACHE_EXECUTOR,
+        kind: "exact_response_reuse",
+        cacheKey: key,
+        sourceRunId: source.id,
+        sourceCompletedAt: source.completedAt,
+        sourceResultSha256: resultSha256,
+        originalPromptSha256: sha256(task.originalPrompt),
+        rationale: "An identical prompt-only request with the same routing settings was answered and checked earlier; Orchize reuses that answer instead of calling a model again."
+      });
+    }
+    await this.persist(task, "execution.deterministic_completed", {
+      executor: RESPONSE_CACHE_EXECUTOR,
+      kind: "exact_response_reuse",
+      sourceRunId: source.id,
+      evidence: { sourceRunId: source.id, sourceResultSha256: resultSha256, avoided },
+      modelCalls: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      modelCostUsd: 0
+    });
+    await this.finish(task, answer);
     return true;
   }
 
@@ -5074,6 +5187,7 @@ export class RouterRuntime extends EventEmitter {
         ? "accepted"
         : "completed"
     );
+    this.rememberResponse(task);
   }
 
   private assertCompletionActive(task: AgentTask, signal?: AbortSignal): void {
