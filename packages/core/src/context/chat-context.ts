@@ -110,7 +110,7 @@ function candidatesFor(body: string, options: ChatContextOptions): Candidate[] {
   }
   // Line-template text is exact but not readable in place: a 3B model answered
   // field lookups from it 0/10 times against 10/10 from the raw log
-  // (docs/verification/chat-compression/output-and-cache.md). It stays
+  // in a local paired study (orchize chat study, 2026-12-04). It stays
   // available behind an explicit opt-in until a readability check passes.
   if (options.lineTemplates) {
     const lines = compressLosslessText(body);
