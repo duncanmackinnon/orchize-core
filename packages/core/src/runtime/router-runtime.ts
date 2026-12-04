@@ -262,6 +262,8 @@ const READ_ONLY_EVIDENCE_TURN_LIMITS = new Map<string, number>([
   ["long_context_synthesis", 8]
 ]);
 
+const PROMPT_CACHE_WARM_MS = 5 * 60_000;
+
 export class RouterRuntime extends EventEmitter {
   private readonly tasks = new Map<string, AgentTask>();
   private readonly approvals = new Map<string, ApprovalRequest>();
@@ -270,6 +272,8 @@ export class RouterRuntime extends EventEmitter {
   private readonly desktopWaiters = new Set<() => void>();
   private readonly abortControllers = new Map<string, AbortController>();
   private readonly executing = new Set<string>();
+  /** Last use of each provider:modelId, for provider prompt-cache warmth. */
+  private readonly promptCacheUse = new Map<string, number>();
   private checkingVerificationHolds = false;
   private readonly taskCompiler = new TaskCompiler();
   private readonly effortEstimator = new EffortEstimator();
@@ -2247,6 +2251,7 @@ export class RouterRuntime extends EventEmitter {
               }
             : {}),
           ...(empiricalPriors ? { empiricalPriors } : {}),
+          ...(!skipAdaptiveSignals ? { promptCacheWarmModelKeys: this.promptCacheWarmModelKeys() } : {}),
           retainModelIds: contextSubmission?.experiment ? [contextSubmission.experiment.modelId] : task.contextTrial ? [task.contextTrial.modelId] : task.adaptiveRouting?.preferences ? [
             task.adaptiveRouting.preferences.routineModelId,
             task.adaptiveRouting.preferences.reviewModelId
@@ -6725,6 +6730,7 @@ export class RouterRuntime extends EventEmitter {
           }
         ];
     for (const [index, component] of components.entries()) {
+      this.notePromptCacheUse(task, this.providerForResponse(task, component.routeModel), component.routeModel, component.model);
       await this.telemetry.recordModelCharge({
         id: randomUUID(),
         runId: task.id,
@@ -6825,6 +6831,28 @@ export class RouterRuntime extends EventEmitter {
         error: error instanceof Error ? error.message : String(error)
       });
     }
+  }
+
+  private notePromptCacheUse(task: AgentTask, provider: string, ...models: string[]): void {
+    // Key by the routed variant: an effort setting can change the CLI's
+    // prefix, so a warm medium-effort cache says nothing about max effort.
+    const reported = new Set(models.filter(Boolean));
+    const routed = (task.routePlan?.models ?? []).filter((selection) => selection.provider === provider &&
+      (reported.has(selection.id) || (selection.baseModelId !== undefined && reported.has(selection.baseModelId))));
+    const now = Date.now();
+    for (const id of routed.length ? routed.map((selection) => selection.id) : reported) {
+      this.promptCacheUse.set(`${provider}:${id}`, now);
+    }
+  }
+
+  /** Provider prompt caches typically live five to ten minutes; assume the shorter. */
+  private promptCacheWarmModelKeys(now = Date.now()): string[] {
+    const keys: string[] = [];
+    for (const [key, usedAt] of this.promptCacheUse) {
+      if (now - usedAt <= PROMPT_CACHE_WARM_MS) keys.push(key);
+      else this.promptCacheUse.delete(key);
+    }
+    return keys;
   }
 
   private providerForResponse(task: AgentTask, model: string): string {

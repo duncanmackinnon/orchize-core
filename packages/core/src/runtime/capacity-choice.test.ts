@@ -62,3 +62,25 @@ test("preserves a pressured frontier pool when another provider is adequate, wit
   assert.equal(selectCapacityPreferredCandidate(route, pressure, ["codex", "antigravity"]), alternate);
   assert.equal(selectCapacityPreferredCandidate({ ...route, requiredPowerFloor: .95 }, pressure, ["codex", "antigravity"]), frontier);
 });
+
+test("nothing clears the floor: an optimizer route on an advised subscription is kept, not escalated", () => {
+  // Receipts (Codex-only smoke run): Luna low proposed for a trivial task was
+  // replaced by Sol at arbitrary effort because Sol's unproven prior was higher.
+  const luna = candidate("gpt-6-luna:reasoning-low", "codex", .414, .000009);
+  const solMax = candidate("gpt-6.2-sol:reasoning-max", "codex", .498, .000092, "high");
+  const route = { candidates: [luna, solMax], models: luna.models, strategy: "human_review", maxBudgetUsd: 0,
+    requiredPowerFloor: .55, expectedQualityLowerBound: .414 } as unknown as RoutePlan;
+  assert.equal(selectCapacityPreferredCandidate(route, advice, ["codex"]), undefined);
+  // A route off the advised providers may still move to the strongest advised estimate.
+  const offAdvice = { ...route, models: [{ id: "api-model", provider: "openrouter", role: "primary" }] } as unknown as RoutePlan;
+  assert.equal(selectCapacityPreferredCandidate(offAdvice, advice, ["codex", "openrouter"]), solMax);
+});
+
+test("equal sub-floor priors resolve to the least opportunity cost and lowest effort, not list order", () => {
+  const variant = (id: string, effort: string, cost: number) => ({ ...candidate(id, "codex", .498, cost),
+    models: [{ id, provider: "codex", role: "primary", executionSettings: { reasoningEffort: effort } }] }) as RoutePlan["candidates"][number];
+  const max = variant("sol:max", "max", .000092);
+  const xhigh = variant("sol:xhigh", "xhigh", .000076);
+  const low = variant("sol:low", "low", .000035);
+  assert.equal(select([max, xhigh, low], .55), low);
+});

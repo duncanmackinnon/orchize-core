@@ -228,4 +228,20 @@ describe("classifyTask", () => {
     const dbMigration = classifyTask("Write a database migration file");
     assert.equal(dbMigration.riskLevel, "critical");
   });
+
+  it("does not read repository work into ordinary words that contain repo or report", () => {
+    const prompt = "Store policy: requests reported within 30 days get a refund and later ones get store credit. Classify each request: (1) day 12; (2) day 41. Return a JSON array.";
+    assert.notEqual(classifyTask(prompt).taskType, "repo_qa");
+    assert.equal(classifyTask(prompt).domain, "general");
+    assert.equal(classifyTask("Find the file in the repository that defines the retry policy").taskType, "repo_qa");
+    assert.equal(classifyTask("Inspect the package.json scripts and report the build command").taskType, "repo_qa");
+  });
+
+  it("treats quoted sentences as material to work on, not as instructions", () => {
+    const prompt = 'Sort each customer message into billing or access. 1. "I was charged twice for my plan" 2. "The login page keeps reloading after I update my password" Return a JSON array.';
+    assert.notEqual(classifyTask(prompt).taskType, "code_editing");
+    assert.notEqual(classifyTask(prompt).domain, "software");
+    assert.equal(classifyTask('Fix the login page redirect in src/auth.ts so "Sign in" works').taskType, "code_editing");
+    assert.equal(classifyTask('Rename the "Save" button component in src/ui.tsx').taskType, "code_editing");
+  });
 });
