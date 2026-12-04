@@ -1534,6 +1534,8 @@ export interface RouteTokenEstimate {
 
 export interface RouteCandidate {
   id: string;
+  /** Ranked after every alternative: flagged by the user or declared by its provider. */
+  deprioritized?: boolean;
   strategy: ExecutionStrategy;
   models: ModelSelection[];
   expectedSuccess: number;

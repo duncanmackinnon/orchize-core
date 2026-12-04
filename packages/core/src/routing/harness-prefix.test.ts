@@ -44,6 +44,23 @@ describe("subscription CLI harness prefix and prompt-cache warmth", () => {
   });
 });
 
+describe("provider-declared route deprioritization", () => {
+  it("ranks a declared model after its alternatives, but keeps it when it is the only route", () => {
+    const small = subscription("codex", "luna", { harnessInputTokens: 2_000, poolDrainWeight: 0.25 });
+    const large = subscription("codex", "sol", { harnessInputTokens: 2_000 });
+    large.pricing = { inputPerMillionUsd: 4, outputPerMillionUsd: 4 };
+    const constraints = { executableProviderIds: ["codex"], maxBudgetUsd: 0 };
+    const baseline = new RouterOptimizer(config, defaultPanels(config), [small, large]).createRoutePlan(task(), context(), [], constraints);
+    assert.equal(baseline.models[0]?.id, "luna", "the cheaper model wins without a declaration");
+    const declared = { ...small, metadata: { ...small.metadata, routeDeprioritized: true } };
+    const plan = new RouterOptimizer(config, defaultPanels(config), [declared, large]).createRoutePlan(task(), context(), [], constraints);
+    assert.equal(plan.models[0]?.id, "sol");
+    assert.equal(candidate(plan.candidates, "luna").deprioritized, true);
+    const alone = new RouterOptimizer(config, defaultPanels(config), [declared]).createRoutePlan(task(), context(), [], constraints);
+    assert.equal(alone.models[0]?.id, "luna");
+  });
+});
+
 function candidate(candidates: RouteCandidate[], id: string): RouteCandidate {
   const found = candidates.find(c => c.strategy === "single_model" && c.models.length === 1 && c.models[0]!.id === id);
   assert.ok(found, `no candidate ${id}`);

@@ -106,6 +106,7 @@ export class RouterOptimizer {
     profiles: BenchmarkProfile[],
     constraints: RouteConstraints = {}
   ): RoutePlan {
+    constraints = withDeclaredDeprioritization(constraints, this.routableModels);
     const capabilityRequirements = capabilityRequirementsForTask(task);
     const baseTarget = confidenceTarget(task.riskLevel, constraints);
     let target = nudgedConfidenceTarget(baseTarget, task, constraints);
@@ -997,6 +998,7 @@ export class RouterOptimizer {
       underReasoning.lowerBoundPenalty * 2;
     return {
       ...effectiveCandidate,
+      ...(isPenalizedModel ? { deprioritized: true } : {}),
       eligible: reasons.length === 0,
       rejectionReasons: reasons,
       qualityLowerBound,
@@ -2308,6 +2310,23 @@ function routeTokenEstimate(
   return { ...heuristic, source: "task_heuristic" };
 }
 
+/**
+ * A provider can declare a model `routeDeprioritized` (for example a small
+ * model whose wrong answers no check catches, when a stronger one costs the
+ * same tokens). Such models rank after every alternative, like models the
+ * user's frustration flagged, but stay available when nothing else is.
+ */
+export function withDeclaredDeprioritization(
+  constraints: RouteConstraints,
+  models: readonly ModelDescriptor[]
+): RouteConstraints {
+  const declared = models
+    .filter((model) => model.metadata?.routeDeprioritized === true)
+    .map((model) => `${model.provider}:${model.id}`);
+  if (!declared.length) return constraints;
+  return { ...constraints, penalizeModelIds: [...new Set([...(constraints.penalizeModelIds ?? []), ...declared])] };
+}
+
 /** Share of a cached prefix token that counts against usage, as in quota-burn calibration. */
 const CACHED_PREFIX_TOKEN_WEIGHT = 0.1;
 
@@ -2495,7 +2514,7 @@ function cheaperEquivalentChatRoute(route: RoutePlan, permitted: string[]): Rout
   return route.candidates
     .filter((c) => c !== current && c.strategy === "single_model" && c.models.length === 1 &&
       isSubscriptionCliProvider(c.models[0]!.provider) && permitted.includes(c.models[0]!.provider) &&
-      c.cashCostBasis === "subscription_included" && c.expectedCostUsd === 0 &&
+      c.cashCostBasis === "subscription_included" && c.expectedCostUsd === 0 && !c.deprioritized &&
       c.rejectionReasons.every((r) => r === "quality_unproven" || r === "measurement_unproven") &&
       bound(c) >= bound(current) && cost(c) <= currentCost * EQUIVALENT_ROUTE_MAX_COST_RATIO)
     .sort((a, b) => cost(a) - cost(b) || candidateEffortWeight(a) - candidateEffortWeight(b))[0];
