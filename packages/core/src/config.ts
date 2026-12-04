@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { openAiOfficialModelProfile } from "./providers/openai-model-catalog.js";
 import { lookupModelPricing } from "./providers/pricing-snapshots.js";
+import { responseCacheOptionsFromEnv, type ResponseCacheOptions } from "./runtime/response-cache.js";
 
 const VALID_TENANT_ID =
   /^[A-Za-z0-9](?:[A-Za-z0-9_-]|(?:\.[A-Za-z0-9_-])){0,63}$/;
@@ -77,6 +78,8 @@ export interface RouterConfig {
     toolSelectionEnabled: boolean;
     maxModelTools: number;
   };
+  /** Exact-response reuse for repeated prompt-only requests; see runtime/response-cache.ts. */
+  responseCache?: ResponseCacheOptions;
   benchmarkEconomics?: {
     /** Blended power and hardware assumption for local benchmark wall time. */
     localComputeUsdPerHour: number;
@@ -159,6 +162,7 @@ export function readConfig(args = process.argv.slice(2)): RouterConfig {
         20
       )
     },
+    responseCache: responseCacheOptionsFromEnv(),
     benchmarkEconomics: {
       localComputeUsdPerHour: boundedNumber(
         process.env.ALTCANVAS_LOCAL_COMPUTE_USD_PER_HOUR,

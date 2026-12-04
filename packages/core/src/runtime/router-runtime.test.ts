@@ -119,6 +119,124 @@ describe("RouterRuntime", () => {
     }
   });
 
+  it("reuses the checked answer to an identical prompt-only request with zero model calls", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "orchize-response-cache-"));
+    const telemetry = await TelemetryStore.open(path.join(directory, "telemetry.sqlite"));
+    let calls = 0;
+    const provider: ModelProvider = {
+      id: "mock", isAvailable: () => true, listModels: async () => [],
+      complete: async request => { calls++; return modelResponse(request.model, "Ottawa is the capital of Canada. (" + calls + ")"); }
+    };
+    const runtime = new RouterRuntime(testConfig(directory), provider, [], telemetry);
+    approveAll(runtime);
+    const options = { workspaceAccess: "none" as const, trustPreset: "read_only" as const, remoteNetworkApproved: true,
+      forcedRoute: { kind: "model" as const, id: "cheap" } };
+    const run = async (prompt: string, extra: Partial<typeof options> & { workspaceAccess?: "none" | "selected"; workspacePath?: string } = {}) => {
+      const task = await runtime.submitTask(prompt, { ...options, ...extra });
+      await waitFor(() => ["completed", "failed"].includes(task.status));
+      assert.equal(task.status, "completed", task.error);
+      return task;
+    };
+    try {
+      const first = await run("State the capital of Canada in one sentence.");
+      const callsAfterFirst = calls;
+      assert.ok(callsAfterFirst >= 1);
+      assert.ok(first.inputTokens + first.outputTokens > 0);
+
+      // Same request, different whitespace: reused, no model call, zero tokens, traceable source.
+      const second = await run("  State the capital of Canada   in one sentence.\n");
+      assert.equal(calls, callsAfterFirst);
+      assert.equal(second.result, first.result);
+      assert.equal(second.turns, 0);
+      assert.equal(second.inputTokens + second.outputTokens, 0);
+      assert.equal(second.costUsd, 0);
+      assert.equal(second.routePlan, undefined);
+      const details = runtime.getRunDetails(second.id);
+      assert.equal(details.modelCharges.length, 0);
+      const selected = details.events.find(event => event.type === "execution.deterministic_selected");
+      assert.equal(selected?.payload.executor, "exact_response_cache_v1");
+      assert.equal(selected?.payload.sourceRunId, first.id);
+      const completed = details.events.find(event => event.type === "execution.deterministic_completed");
+      assert.equal(completed?.payload.modelCalls, 0);
+      assert.deepEqual((completed?.payload.evidence as { avoided: { inputTokens: number; outputTokens: number } }).avoided.inputTokens, first.inputTokens);
+
+      // A third identical request still points at the original model answer, not at the copy.
+      const third = await run("State the capital of Canada in one sentence.");
+      assert.equal(calls, callsAfterFirst);
+      assert.equal(runtime.getRunDetails(third.id).events.find(event => event.type === "execution.deterministic_selected")?.payload.sourceRunId, first.id);
+
+      // A different route setting or a time-sensitive prompt is answered fresh.
+      await run("State the capital of Canada in one sentence.", { forcedRoute: { kind: "model", id: "mid" } });
+      assert.ok(calls > callsAfterFirst);
+      const beforeTimely = calls;
+      await run("What is the weather in Ottawa today?");
+      await run("What is the weather in Ottawa today?");
+      assert.ok(calls >= beforeTimely + 2, "time-sensitive prompts are never reused");
+
+      // Negative feedback on the source answer stops reuse.
+      await runtime.recordRunFeedback(first.id, { verdict: "rejected", resultSha256: createHash("sha256").update(first.result!).digest("hex"),
+        clientRequestId: "feedback-response-cache-01" });
+      const beforeRejected = calls;
+      const fourth = await run("State the capital of Canada in one sentence.");
+      assert.ok(calls > beforeRejected);
+      assert.notEqual(fourth.result, first.result);
+    } finally {
+      telemetry.close();
+    }
+  });
+
+  it("does not reuse answers when the response cache is disabled", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "orchize-response-cache-off-"));
+    const telemetry = await TelemetryStore.open(path.join(directory, "telemetry.sqlite"));
+    let calls = 0;
+    const provider: ModelProvider = {
+      id: "mock", isAvailable: () => true, listModels: async () => [],
+      complete: async request => { calls++; return modelResponse(request.model, "Ottawa."); }
+    };
+    const runtime = new RouterRuntime({ ...testConfig(directory), responseCache: { enabled: false, maxAgeMs: 3_600_000 } }, provider, [], telemetry);
+    approveAll(runtime);
+    try {
+      for (let i = 0; i < 2; i++) {
+        const task = await runtime.submitTask("State the capital of Canada in one word.", {
+          workspaceAccess: "none", trustPreset: "read_only", remoteNetworkApproved: true, forcedRoute: { kind: "model", id: "cheap" }
+        });
+        await waitFor(() => ["completed", "failed"].includes(task.status));
+        assert.equal(task.status, "completed", task.error);
+      }
+      assert.ok(calls >= 2);
+    } finally {
+      telemetry.close();
+    }
+  });
+
+  it("answers new deterministic request types with zero model calls", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "orchize-local-answers-runtime-"));
+    const telemetry = await TelemetryStore.open(path.join(directory, "telemetry.sqlite"));
+    const provider: ModelProvider = {
+      id: "mock", isAvailable: () => true, listModels: async () => [],
+      complete: async () => { throw new Error("A local answer must not call a model."); }
+    };
+    const runtime = new RouterRuntime(testConfig(directory), provider, [], telemetry);
+    try {
+      for (const [prompt, expected, executor] of [
+        ["What is the percentage change from 80 to 100? Reply with the number only.", "25", "percent_change_v1"],
+        ["How many weekdays (Monday to Friday) are there from 2027-01-01 to 2027-01-31, counting both dates if they are weekdays? Reply with the integer only.", "21", "weekday_count_v1"],
+        ["What is the average of 1, 2, 3 and 5? Reply with the number only.", "2.75", "list_statistic_v1"]
+      ] as const) {
+        const task = await runtime.submitTask(prompt, { workspaceAccess: "none", trustPreset: "read_only" });
+        await waitFor(() => ["completed", "failed"].includes(task.status));
+        assert.equal(task.status, "completed", task.error);
+        assert.equal(task.result, expected);
+        assert.equal(task.inputTokens + task.outputTokens + task.turns, 0);
+        const details = runtime.getRunDetails(task.id);
+        assert.equal(details.modelCharges.length, 0);
+        assert.equal(details.events.find(event => event.type === "execution.deterministic_completed")?.payload.executor, executor);
+      }
+    } finally {
+      telemetry.close();
+    }
+  });
+
   it("plans the first zero-cash task using discovered subscription models", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "orchize-cold-subscription-"));
     const telemetry = await TelemetryStore.open(path.join(directory, "telemetry.sqlite"));
