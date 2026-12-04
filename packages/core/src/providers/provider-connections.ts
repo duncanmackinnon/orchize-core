@@ -18,6 +18,7 @@ import type {
   CodexExecutionBridge,
   CodexLoginStartResult
 } from "./subscription-bridge.js";
+import { isSubscriptionCliProvider } from "./subscription-providers.js";
 
 type UserProviderId = ProviderId;
 
@@ -298,7 +299,7 @@ export class ProviderConnectionService {
 
   async setCredential(provider: string, value: string): Promise<void> {
     const id = validProvider(provider);
-    if (id === "mock" || id === "local" || id === "codex" || id === "antigravity") {
+    if (id === "mock" || id === "local" || isSubscriptionCliProvider(id)) {
       throw new Error(`${id} does not use a provider API key.`);
     }
     if (value.trim()) {
@@ -783,6 +784,7 @@ function labelForProvider(provider: UserProviderId): string {
   const labels: Record<UserProviderId, string> = {
     codex: "Codex subscription",
     antigravity: "Google AI plan (Antigravity)",
+    claude: "Claude subscription (Claude Code)",
     mock: "Mock test provider",
     openrouter: "OpenRouter",
     openai: "OpenAI",

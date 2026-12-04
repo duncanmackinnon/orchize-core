@@ -38,6 +38,7 @@ export const PROVIDER_IDS = [
   "mock",
   "codex",
   "antigravity",
+  "claude",
   "openrouter",
   "openai",
   "anthropic",
@@ -438,6 +439,7 @@ function defaultModelFor(provider: ProviderId, role: ModelProfileRole): string {
     return "cheap";
   }
   if (provider === "codex") return "codex:codex-subscription-auto";
+  if (provider === "claude") return "claude:claude-subscription-auto";
   if (provider === "antigravity") {
     if (role === "frontier" || role === "mid") {
       return "antigravity:gemini-3.1-pro-preview";
