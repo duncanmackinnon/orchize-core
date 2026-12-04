@@ -1524,6 +1524,14 @@ export interface RouteCostBreakdown {
   effectiveRoutingCostUsd: number;
 }
 
+export interface RouteTokenEstimate {
+  input: number;
+  output: number;
+  /** caller: explicit constraint; local_outcomes: median of recorded runs on this route; task_heuristic: fixed per-task-type guess. */
+  source: "caller" | "local_outcomes" | "task_heuristic";
+  sampleSize?: number;
+}
+
 export interface RouteCandidate {
   id: string;
   strategy: ExecutionStrategy;
@@ -1536,6 +1544,7 @@ export interface RouteCandidate {
   benchmarkProfileId?: string;
   evidenceLevel?:
     | "qualified_benchmark"
+    | "local_outcomes"
     | "observed_benchmark"
     | "external_benchmark_prior"
     | "catalog_estimate"
@@ -1552,7 +1561,13 @@ export interface RouteCandidate {
     | "local_benchmark_task"
     | "external_benchmark_task"
     | "request_token_estimate"
+    | "local_outcome_tokens"
     | "subscription_opportunity_estimate";
+  /**
+   * Token volume this route is expected to consume. For subscription routes this is the
+   * allowance-burn basis, since the marginal cash cost is $0.
+   */
+  expectedTokens?: RouteTokenEstimate;
   expectedCostPerSuccessUsd?: number;
   /** Effective cost divided by conservative capability score (lower is more cost-efficient). */
   costToScoreRatio?: number;

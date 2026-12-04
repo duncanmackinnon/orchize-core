@@ -11,6 +11,7 @@ import type {
   MeaningfulnessClass,
   PrivacyClass,
   RiskLevel,
+  RouteTokenEstimate,
   RouteCandidate,
   RouteCostBreakdown,
   RouteMeasurementDecision,
@@ -537,21 +538,31 @@ export class RouterOptimizer {
         ? externalCapabilityPrior(capabilityAssessment)
         : undefined;
       const isSubscriptionCapacityModel = usesSubscriptionAllowance(model);
+      const routeTokens = routeTokenEstimate(
+        model,
+        task,
+        constraints,
+        tokenEstimate
+      );
+      const measuredTokens = routeTokens.source === "local_outcomes";
       const rawEstimatedCostUsd = estimateDescriptorCost(
         model,
-        tokenEstimate.input,
-        tokenEstimate.output
+        routeTokens.input,
+        routeTokens.output
       );
       const expectedCostUsd = isSubscriptionCapacityModel ? 0 : rawEstimatedCostUsd;
       const opportunityCostUsd = isSubscriptionCapacityModel
         ? subscriptionOpportunityCostUsd(
             model,
-            tokenEstimate.input,
-            tokenEstimate.output
+            routeTokens.input,
+            routeTokens.output
           )
         : 0;
-      const benchmarkCostPerTaskUsd =
-        capabilityAssessment?.benchmarkCostPerTaskUsd;
+      // Locally measured token use on this exact route supersedes the
+      // third-party per-task cost: it reflects this user's actual workload.
+      const benchmarkCostPerTaskUsd = measuredTokens
+        ? undefined
+        : capabilityAssessment?.benchmarkCostPerTaskUsd;
       const subscriptionScarcity = isSubscriptionCapacityModel
         ? capacityScarcityMultiplier(model.metadata)
         : 1;
@@ -604,9 +615,12 @@ export class RouterOptimizer {
         routingCostBasis:
           isSubscriptionCapacityModel
             ? "subscription_opportunity_estimate"
-            : benchmarkCostPerTaskUsd === undefined
-              ? "request_token_estimate"
-              : "external_benchmark_task",
+            : measuredTokens
+              ? "local_outcome_tokens"
+              : benchmarkCostPerTaskUsd === undefined
+                ? "request_token_estimate"
+                : "external_benchmark_task",
+        expectedTokens: routeTokens,
         eligible: true,
         rejectionReasons: [],
         utility: 0
@@ -755,33 +769,64 @@ export class RouterOptimizer {
         candidate.expectedSuccess * (1 - weight) +
           empiricalPrior.smoothedPassRate * weight
       );
+      // A lower bound must stay a lower bound: when independently checked
+      // outcomes exist, blend toward their Wilson lower bound rather than the
+      // smoothed mean, which also counts unverified completions as passes.
+      const localBound =
+        (empiricalPrior.verifiedSampleSize ?? 0) >= 2 &&
+        empiricalPrior.verifiedPassRateLowerBound !== undefined
+          ? empiricalPrior.verifiedPassRateLowerBound
+          : empiricalPrior.smoothedPassRate;
       blendedLowerBound = clampProbability(
-        rawLowerBound * (1 - weight) + empiricalPrior.smoothedPassRate * weight
+        rawLowerBound * (1 - weight) + localBound * weight
       );
     }
+    const localVerdict = localOutcomeVerdict(empiricalPrior, task, target);
+    if (localVerdict.status === "qualified") {
+      blendedLowerBound = Math.max(blendedLowerBound, localVerdict.lowerBound);
+    }
     const effectiveCandidate: RouteCandidate =
-      empiricalPrior && empiricalPrior.sampleSize >= 2
+      localVerdict.status === "qualified"
         ? {
             ...candidate,
-            expectedSuccess: effectiveExpectedSuccess,
-            qualityLowerBound: blendedLowerBound
+            expectedSuccess: Math.max(effectiveExpectedSuccess, localVerdict.lowerBound),
+            qualityLowerBound: blendedLowerBound,
+            evidenceLevel: "local_outcomes"
           }
-        : candidate;
-    const underReasoning = computeUnderReasoningAdjustment(
-      effectiveCandidate,
-      constraints,
-      empiricalPrior
-    );
+        : empiricalPrior && empiricalPrior.sampleSize >= 2
+          ? {
+              ...candidate,
+              expectedSuccess: effectiveExpectedSuccess,
+              qualityLowerBound: blendedLowerBound
+            }
+          : candidate;
+    const underReasoning =
+      localVerdict.status === "qualified"
+        ? { lowerBoundPenalty: 0, costMultiplier: 1 }
+        : computeUnderReasoningAdjustment(
+            effectiveCandidate,
+            constraints,
+            empiricalPrior
+          );
     const qualityLowerBound =
       underReasoning.lowerBoundPenalty > 0
         ? clampProbability(blendedLowerBound - underReasoning.lowerBoundPenalty)
         : blendedLowerBound;
-    const measurement = routeMeasurementDecision(
+    const benchmarkMeasurement = routeMeasurementDecision(
       effectiveCandidate,
       task,
       constraints,
       this.hasUsableRealModels(constraints)
     );
+    const measurement =
+      localVerdict.status === "qualified" && !benchmarkMeasurement.automaticEligible
+        ? {
+            ...benchmarkMeasurement,
+            status: "locally_qualified" as const,
+            automaticEligible: true,
+            rationale: localVerdict.rationale
+          }
+        : benchmarkMeasurement;
     const baseExploratory =
       !measurement.required &&
       effectiveCandidate.evidenceLevel === "external_benchmark_prior" &&
@@ -808,6 +853,9 @@ export class RouterOptimizer {
     }
     if (!measurement.automaticEligible) {
       reasons.push("measurement_unproven");
+    }
+    if (localVerdict.status === "below_target") {
+      reasons.push("local_outcomes_below_target");
     }
     for (const selection of candidate.models) {
       if (!providerExecutable(selection.provider, constraints)) {
@@ -1485,6 +1533,7 @@ function reviewUnknownPricePenalty(candidate: RouteCandidate): number {
 
 function evidenceRank(level: RouteCandidate["evidenceLevel"]): number {
   if (level === "qualified_benchmark") return 0;
+  if (level === "local_outcomes") return 0;
   if (level === "observed_benchmark") return 1;
   if (level === "external_benchmark_prior") return 2;
   if (level === "catalog_estimate") return 3;
@@ -1515,6 +1564,14 @@ function routeSelectionRationale(selected: RouteCandidate): string {
   const lowerBound = formatPercent(
     selected.qualityLowerBound ?? selected.expectedSuccess
   );
+  if (selected.evidenceLevel === "local_outcomes") {
+    const tokens = selected.expectedTokens;
+    const tokenNote =
+      tokens?.source === "local_outcomes"
+        ? ` Expected use is ${tokens.input} input and ${tokens.output} output tokens, the median of ${tokens.sampleSize ?? 0} recorded runs.`
+        : "";
+    return `Selected ${selected.id} because locally verified outcomes on this route give a ${lowerBound} pass-rate lower bound, with the lowest expected cost per verified outcome among eligible routes.${tokenNote}`;
+  }
   if (selected.benchmarkProfileId) {
     return `Selected ${selected.id} using a measured ${lowerBound} Orchize quality lower bound and the lowest expected cost per verified outcome among eligible routes.`;
   }
@@ -2145,6 +2202,106 @@ function lookupCandidateEmpiricalPrior(
   return undefined;
 }
 
+/**
+ * Minimum decayed count of independently verified outcomes before local
+ * results alone may qualify or disqualify a route. Critical work always keeps
+ * its benchmark or human-review gate.
+ */
+export function minimumLocalVerifiedSamples(risk: RiskLevel): number {
+  return risk === "critical"
+    ? Number.POSITIVE_INFINITY
+    : risk === "high"
+      ? 12
+      : risk === "medium"
+        ? 6
+        : 4;
+}
+
+export type LocalOutcomeVerdict =
+  | { status: "insufficient" }
+  | { status: "qualified"; lowerBound: number; sampleSize: number; rationale: string }
+  | { status: "below_target"; upperBound: number; sampleSize: number };
+
+/**
+ * Decide whether this route's own verified outcomes settle its quality. A route
+ * qualifies when the Wilson lower bound of its verified pass rate clears the
+ * task's target, and is rejected when even the upper bound falls short.
+ */
+export function localOutcomeVerdict(
+  prior: EmpiricalModelPrior | undefined,
+  task: Pick<TaskSpec, "riskLevel">,
+  target: number
+): LocalOutcomeVerdict {
+  const sampleSize = prior?.verifiedSampleSize ?? 0;
+  if (
+    !prior ||
+    sampleSize < minimumLocalVerifiedSamples(task.riskLevel) ||
+    prior.verifiedPassRateLowerBound === undefined ||
+    prior.verifiedPassRateUpperBound === undefined
+  ) {
+    return { status: "insufficient" };
+  }
+  if (prior.verifiedPassRateLowerBound >= target) {
+    return {
+      status: "qualified",
+      lowerBound: prior.verifiedPassRateLowerBound,
+      sampleSize,
+      rationale: `Locally verified outcomes qualify this route: ${formatPercent(
+        prior.verifiedPassRateLowerBound
+      )} pass-rate lower bound over ${sampleSize} decay-weighted checked runs in the ${prior.bucket} bucket, against a ${formatPercent(target)} target.`
+    };
+  }
+  if (prior.verifiedPassRateUpperBound < target) {
+    return {
+      status: "below_target",
+      upperBound: prior.verifiedPassRateUpperBound,
+      sampleSize
+    };
+  }
+  return { status: "insufficient" };
+}
+
+/** Minimum recorded runs before measured token medians replace the task heuristic. */
+const MIN_TOKEN_SAMPLES = 3;
+
+function routeTokenEstimate(
+  model: ModelDescriptor,
+  task: TaskSpec,
+  constraints: RouteConstraints,
+  heuristic: { input: number; output: number }
+): RouteTokenEstimate {
+  if (
+    constraints.expectedInputTokens !== undefined ||
+    constraints.expectedOutputTokens !== undefined
+  ) {
+    return { ...heuristic, source: "caller" };
+  }
+  const priors = constraints.empiricalPriors;
+  if (priors && priors.size > 0) {
+    const bucket =
+      constraints.routingSignals?.capabilityBucket ??
+      mapTaskTypeToCapabilityBucket(task.taskType);
+    const keys = [`${bucket}|${model.provider}:${model.id}`];
+    if (model.baseModelId) keys.push(`${bucket}|${model.provider}:${model.baseModelId}`);
+    for (const key of keys) {
+      const prior = priors.get(key);
+      if (
+        prior?.medianInputTokens !== undefined &&
+        prior.medianOutputTokens !== undefined &&
+        (prior.tokenSampleSize ?? 0) >= MIN_TOKEN_SAMPLES
+      ) {
+        return {
+          input: Math.max(1, prior.medianInputTokens),
+          output: Math.max(1, prior.medianOutputTokens),
+          source: "local_outcomes",
+          sampleSize: prior.tokenSampleSize
+        };
+      }
+    }
+  }
+  return { ...heuristic, source: "task_heuristic" };
+}
+
 function computeUnderReasoningAdjustment(
   candidate: RouteCandidate,
   constraints: RouteConstraints,
@@ -2271,6 +2428,7 @@ function hasOnlyQualityRejections(candidate: RouteCandidate): boolean {
         reason === "quality" ||
         reason === "quality_unproven" ||
         reason === "measurement_unproven" ||
+        reason === "local_outcomes_below_target" ||
         reason.startsWith("price_unknown:")
     )
   );
