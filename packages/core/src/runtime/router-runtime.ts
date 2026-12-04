@@ -141,6 +141,7 @@ import { CONTEXT_EXPERIMENT_ARMS, CONTEXT_EXPERIMENT_BUDGET, contextExperimentAr
 import { ContextRepresentationComparisonExecutor, REPRESENTATION_COMPARISON_SHA256, type RepresentationComparisonArm } from "../context/context-representation-comparison.js";
 import { createWorkAdmission, projectRunEvidence } from "../evidence/work-evidence.js";
 import { captureManagedIntegrationPlan, managedIntegrationPreview } from "../execution/managed-environment-state.js";
+import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
 
 type DesktopSender = (message: {
   type: "tool.execute";
@@ -5463,7 +5464,7 @@ export class RouterRuntime extends EventEmitter {
     }
     if (route.models.every((model) => {
       if (model.provider === "local") return true;
-      if (model.provider !== "codex" && model.provider !== "antigravity") return false;
+      if (!isSubscriptionCliProvider(model.provider)) return false;
       const descriptor = this.providers?.descriptor(model.id, model.provider);
       const adapter = this.providers?.listProviders().find(provider => provider.id === model.provider);
       // Zero cash is supported only by an adapter that enforces subscription

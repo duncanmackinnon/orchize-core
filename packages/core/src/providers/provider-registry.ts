@@ -12,6 +12,7 @@ import {
   prepareRetentionCanary,
   type RetentionCanaryOptions
 } from "../context/retention-canary.js";
+import { isSubscriptionCliProvider } from "./subscription-providers.js";
 
 export interface ProviderExecutionOptions {
   /** Experimental prose diagnostic; absent by default. Never affects routing. */
@@ -80,7 +81,7 @@ export class ProviderRegistry {
   async refreshProviderModels(providerId: string): Promise<ModelDescriptor[]> {
     const provider = this.get(providerId);
     const models = await provider.listModels();
-    if (providerId === "local" || providerId === "codex" || providerId === "antigravity") {
+    if (providerId === "local" || isSubscriptionCliProvider(providerId)) {
       const liveModelKeys = new Set(
         models.map((model) => `${provider.id}:${model.id}`)
       );
@@ -266,7 +267,7 @@ export function meterProviderUsage(
     };
   }
   if (usage.totalCostUsd === 0 && usage.costSource === "subscription_included" &&
-      (descriptor?.provider === "codex" || descriptor?.provider === "antigravity") &&
+      isSubscriptionCliProvider(descriptor?.provider) && descriptor !== undefined &&
       descriptor.metadata?.billingMode === "subscription") {
     return {
       ...usage,

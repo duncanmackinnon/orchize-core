@@ -39,6 +39,7 @@ import {
   type EmpiricalModelPrior,
   type RoutingContextSignals
 } from "./contextual-router-signals.js";
+import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
 
 const TOOL_TASKS = new Set<TaskType>([
   "code_editing",
@@ -1163,7 +1164,7 @@ function shortlistRuntimeCandidates(
     for (const item of items) selected.set(item.id, item);
   };
   add(candidates.filter((candidate) => candidate.models.some((model) =>
-    (model.provider === "codex" || model.provider === "antigravity") && retainModelIds.includes(model.id))));
+    isSubscriptionCliProvider(model.provider) && retainModelIds.includes(model.id))));
   const quality = (candidate: RouteCandidate) =>
     candidate.qualityLowerBound ?? candidate.expectedSuccess;
   const costPerExpectedSuccess = (candidate: RouteCandidate) =>
@@ -2250,7 +2251,7 @@ export function applyBoundedChatPolicy(route: RoutePlan, permitted: string[] | u
   if (route.riskLevel === "critical" || route.models.length !== 1 || route.modelStrategy !== "single_model" ||
       route.maxBudgetUsd !== 0 || route.expectedCostUsd !== 0 || route.cashCostBasis !== "subscription_included") return;
   const model = route.models[0]!;
-  if (!["antigravity", "codex"].includes(model.provider) || !permitted?.includes(model.provider)) return;
+  if (!isSubscriptionCliProvider(model.provider) || !permitted?.includes(model.provider)) return;
   const candidate = route.candidates.find(c => c.strategy === "single_model" && c.models.length === 1 &&
     c.models[0]!.provider === model.provider && c.models[0]!.id === model.id &&
     c.cashCostBasis === "subscription_included" && c.expectedCostUsd === 0 &&

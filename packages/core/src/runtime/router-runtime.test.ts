@@ -4898,6 +4898,58 @@ it("dispatches prompt-only tasks without coding-controller bloat, embedded JSON 
 });
 
 
+it("dispatches a zero-cash task to a Claude subscription adapter that enforces subscription-only billing, and refuses it when the adapter does not", async () => {
+  for (const enforced of [true, false]) {
+    const directory = await mkdtemp(path.join(tmpdir(), "orchize-claude-subscription-"));
+    const telemetry = await TelemetryStore.open(path.join(directory, "state.sqlite"));
+    let calls = 0;
+    const provider: ModelProvider & { supportsSubscriptionOnlyExecution(): boolean } = {
+      id: "claude",
+      isAvailable: () => true,
+      supportsSubscriptionOnlyExecution: () => enforced,
+      listModels: async () => [{
+        id: "sonnet",
+        provider: "claude",
+        displayName: "Claude subscription · Sonnet",
+        capabilities: { chat: true, tools: false, reasoning: true, vision: false, embeddings: false, fim: false, structuredOutput: true },
+        contextWindow: 200_000,
+        maxOutputTokens: 32_000,
+        privacyClass: "confidential",
+        pricing: { inputPerMillionUsd: 0, outputPerMillionUsd: 0 },
+        health: { available: true, successRate: 1, p50LatencyMs: 800, p50LatencySource: "measured", p95LatencyMs: 1_500, consecutiveFailures: 0, checkedAt: new Date().toISOString() },
+        enabled: true,
+        metadata: { billingMode: "subscription", pricingSemantics: "capacity_opportunity_cost", modelSelection: "explicit" }
+      }],
+      complete: async (request) => {
+        calls += 1;
+        return modelResponse(request.model, "Total budget check: 120 + 80 = 200.");
+      }
+    };
+    const config = testConfig(directory);
+    config.spendLimits = { dailyUsd: 0, monthlyUsd: 0 };
+    const registry = new ProviderRegistry([provider]);
+    await registry.refreshModels();
+    const runtime = new RouterRuntime(config, new RegistryProvider(registry, "claude"), [], telemetry, registry, () => ({}), () => ["claude"]);
+    const task = await runtime.submitTask("Write one sentence confirming that 120 + 80 = 200.", {
+      workspaceAccess: "none",
+      trustPreset: "read_only",
+      remoteNetworkApproved: true,
+      forcedRoute: { kind: "model", id: "sonnet", provider: "claude" },
+      budget: { maxCostUsd: 0, maxInputTokens: 64_000, maxOutputTokens: 8_192, maxTurns: 6, maxToolCalls: 8, maxWallTimeMs: 60_000 }
+    });
+    await waitFor(() => ["completed", "failed", "blocked", "awaiting_approval", "paused"].includes(task.status));
+    if (enforced) {
+      assert.equal(task.status, "completed", task.error);
+      assert.equal(calls, 1);
+      assert.equal(task.costUsd, 0);
+    } else {
+      assert.notEqual(task.status, "completed");
+      assert.equal(calls, 0, "a zero price alone must not authorize dispatch");
+    }
+    telemetry.close();
+  }
+});
+
 it("fails over cleanly at 1% reserve and mid-task SubscriptionLimitError while tracking live windows per turn", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "orchize-failover-live-"));
   const telemetry = await TelemetryStore.open(path.join(directory, "telemetry.sqlite"));
