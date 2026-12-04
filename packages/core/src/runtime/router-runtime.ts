@@ -81,6 +81,7 @@ import {
   computeEmpiricalBucketPriors,
   extractRoutingContextSignals,
   type EmpiricalModelPrior,
+  type EmpiricalOutcomeRecord,
   type RoutingContextSignals
 } from "../routing/contextual-router-signals.js";
 import { reasoningEffortComputeWeight } from "../routing/benchmark-score-table.js";
@@ -6387,13 +6388,7 @@ export class RouterRuntime extends EventEmitter {
   private buildEmpiricalOutcomePriors(
     excludeRunId: string
   ): Map<string, EmpiricalModelPrior> | undefined {
-    const records: Array<{
-      taskType?: TaskSpec["taskType"];
-      modelKey: string;
-      passed: boolean;
-      latencyMs?: number;
-      timestamp?: string;
-    }> = [];
+    const records: EmpiricalOutcomeRecord[] = [];
 
     const observations = this.telemetry.listGatewayObservations?.(300) ?? [];
     for (const obs of observations) {
@@ -6411,13 +6406,19 @@ export class RouterRuntime extends EventEmitter {
         obs.provider && !obs.executedModel.startsWith(`${obs.provider}:`)
           ? `${obs.provider}:${obs.executedModel}`
           : obs.executedModel;
+      const verificationPassed = obs.metadata?.verificationPassed;
       records.push({
         taskType: obs.taskType,
         modelKey,
         passed:
           obs.status === "completed" &&
-          obs.metadata?.verificationPassed !== false,
+          verificationPassed !== false,
+        // Only an explicit check result counts as verified evidence; a bare
+        // completion says the provider answered, not that the answer was right.
+        verified: typeof verificationPassed === "boolean",
         latencyMs: obs.latencyMs,
+        inputTokens: obs.inputTokens,
+        outputTokens: obs.outputTokens,
         timestamp: obs.timestamp
       });
     }
@@ -6457,7 +6458,10 @@ export class RouterRuntime extends EventEmitter {
         taskType,
         modelKey: `${primary.provider}:${primary.id}`,
         passed,
+        verified: hasAppliedCheck,
         latencyMs,
+        inputTokens: run.inputTokens,
+        outputTokens: run.outputTokens,
         timestamp: run.completedAt ?? run.updatedAt
       });
     }

@@ -28,6 +28,49 @@ export interface EmpiricalModelPrior {
   sampleSize: number;
   smoothedPassRate: number;
   medianLatencyMs?: number;
+  /** Decayed weight of outcomes that had an independent check applied (tests, schema, read-back). */
+  verifiedSampleSize?: number;
+  /** One-sided 90% Wilson lower bound on the verified pass rate; unverified completions are excluded. */
+  verifiedPassRateLowerBound?: number;
+  /** One-sided 90% Wilson upper bound on the verified pass rate. */
+  verifiedPassRateUpperBound?: number;
+  /** Median measured tokens per run on this route, from provider-reported usage. */
+  medianInputTokens?: number;
+  medianOutputTokens?: number;
+  tokenSampleSize?: number;
+}
+
+export interface EmpiricalOutcomeRecord {
+  bucket?: RoutingCapabilityBucket;
+  taskType?: TaskType;
+  modelKey: string;
+  passed: boolean;
+  /** True only when an independent check decided `passed`; absent or false means unverified completion. */
+  verified?: boolean;
+  latencyMs?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  timestamp?: string;
+}
+
+const WILSON_Z_90_ONE_SIDED = 1.2816;
+
+/** Wilson score interval for a (possibly time-decayed) binomial sample. */
+export function wilsonInterval(
+  passes: number,
+  total: number,
+  z: number = WILSON_Z_90_ONE_SIDED
+): { lower: number; upper: number } {
+  if (!(total > 0)) return { lower: 0, upper: 1 };
+  const p = Math.min(1, Math.max(0, passes / total));
+  const z2 = z * z;
+  const denom = 1 + z2 / total;
+  const centre = p + z2 / (2 * total);
+  const margin = z * Math.sqrt((p * (1 - p)) / total + z2 / (4 * total * total));
+  return {
+    lower: Math.max(0, (centre - margin) / denom),
+    upper: Math.min(1, (centre + margin) / denom)
+  };
 }
 
 const CODE_TASKS = new Set<TaskType>(["code_editing", "bug_fixing", "test_repair", "refactoring", "repo_qa"]);
@@ -132,16 +175,38 @@ export function extractRoutingContextSignals(input: {
 }
 
 export function computeEmpiricalBucketPriors(
-  records: ReadonlyArray<{ bucket?: RoutingCapabilityBucket; taskType?: TaskType; modelKey: string; passed: boolean; latencyMs?: number; timestamp?: string }>,
+  records: ReadonlyArray<EmpiricalOutcomeRecord>,
   nowMs: number = Date.now()
 ): Map<string, EmpiricalModelPrior> {
-  const acc = new Map<string, { modelKey: string; bucket: RoutingCapabilityBucket; passes: number; total: number; latencies: number[] }>();
-  const add = (bucket: RoutingCapabilityBucket, modelKey: string, weight: number, passed: boolean, latencyMs?: number) => {
+  interface Acc {
+    modelKey: string;
+    bucket: RoutingCapabilityBucket;
+    passes: number;
+    total: number;
+    verifiedPasses: number;
+    verifiedTotal: number;
+    latencies: number[];
+    inputTokens: number[];
+    outputTokens: number[];
+  }
+  const acc = new Map<string, Acc>();
+  const add = (bucket: RoutingCapabilityBucket, modelKey: string, weight: number, r: EmpiricalOutcomeRecord) => {
     const key = `${bucket}|${modelKey}`;
-    const entry = acc.get(key) ?? { modelKey, bucket, passes: 0, total: 0, latencies: [] };
+    const entry: Acc = acc.get(key) ?? {
+      modelKey, bucket, passes: 0, total: 0, verifiedPasses: 0, verifiedTotal: 0,
+      latencies: [], inputTokens: [], outputTokens: []
+    };
     entry.total += weight;
-    if (passed) entry.passes += weight;
-    if (latencyMs !== undefined && Number.isFinite(latencyMs) && latencyMs >= 0) entry.latencies.push(latencyMs);
+    if (r.passed) entry.passes += weight;
+    if (r.verified) {
+      entry.verifiedTotal += weight;
+      if (r.passed) entry.verifiedPasses += weight;
+    }
+    if (r.latencyMs !== undefined && Number.isFinite(r.latencyMs) && r.latencyMs >= 0) entry.latencies.push(r.latencyMs);
+    if (isPositiveTokenCount(r.inputTokens) && isNonNegativeTokenCount(r.outputTokens)) {
+      entry.inputTokens.push(r.inputTokens!);
+      entry.outputTokens.push(r.outputTokens!);
+    }
     acc.set(key, entry);
   };
   for (const r of records) {
@@ -149,22 +214,43 @@ export function computeEmpiricalBucketPriors(
     const bucket = r.bucket ?? mapTaskTypeToCapabilityBucket(r.taskType);
     const parsedMs = r.timestamp ? Date.parse(r.timestamp) : Number.NaN;
     const weight = Number.isFinite(parsedMs) ? Math.pow(0.5, Math.max(0, nowMs - parsedMs) / HALF_LIFE_MS) : 1;
-    add(bucket, r.modelKey, weight, r.passed, r.latencyMs);
+    add(bucket, r.modelKey, weight, r);
     const baseKey = r.modelKey.replace(/(?::(?:reasoning-(?:none|minimal|low|med|medium|high|xhigh|ultra|max)|tools-[^:]+|steps-\d+))+$/i, "");
-    if (baseKey !== r.modelKey) add(bucket, baseKey, weight, r.passed, r.latencyMs);
+    if (baseKey !== r.modelKey) add(bucket, baseKey, weight, r);
   }
+  const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places;
   const priors = new Map<string, EmpiricalModelPrior>();
   for (const [key, e] of acc.entries()) {
     if (e.total <= 0) continue;
     const medianLatencyMs = computeMedian(e.latencies);
-    priors.set(key, {
+    const prior: EmpiricalModelPrior = {
       modelKey: e.modelKey, bucket: e.bucket,
-      sampleSize: Math.round(e.total * 100) / 100,
-      smoothedPassRate: Math.round(((ALPHA_PRIOR + e.passes) / (ALPHA_PRIOR + BETA_PRIOR + e.total)) * 10_000) / 10_000,
+      sampleSize: round(e.total, 2),
+      smoothedPassRate: round((ALPHA_PRIOR + e.passes) / (ALPHA_PRIOR + BETA_PRIOR + e.total), 4),
       ...(medianLatencyMs !== undefined ? { medianLatencyMs } : {})
-    });
+    };
+    if (e.verifiedTotal > 0) {
+      const interval = wilsonInterval(e.verifiedPasses, e.verifiedTotal);
+      prior.verifiedSampleSize = round(e.verifiedTotal, 2);
+      prior.verifiedPassRateLowerBound = round(interval.lower, 4);
+      prior.verifiedPassRateUpperBound = round(interval.upper, 4);
+    }
+    if (e.inputTokens.length > 0) {
+      prior.medianInputTokens = Math.round(computeMedian(e.inputTokens)!);
+      prior.medianOutputTokens = Math.round(computeMedian(e.outputTokens)!);
+      prior.tokenSampleSize = e.inputTokens.length;
+    }
+    priors.set(key, prior);
   }
   return priors;
+}
+
+function isPositiveTokenCount(value: number | undefined): boolean {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function isNonNegativeTokenCount(value: number | undefined): boolean {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 function estimateConversationTokens(prompt: string, messages?: ReadonlyArray<{ role: string; content: string }>): number {
