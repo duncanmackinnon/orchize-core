@@ -16,6 +16,7 @@ import {
   type CapabilityEvidenceService
 } from "../capabilities/capability-evidence-service.js";
 import { capacityScarcityMultiplier } from "../capacity/subscription-reserve.js";
+import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
 
 export interface CapabilityAssessor {
   assessModel(
@@ -642,14 +643,14 @@ export function effectiveCostBasis(
 }
 
 export function usesSubscriptionAllowance(model: ModelDescriptor): boolean {
-  return (model.provider === "codex" || model.provider === "antigravity") &&
+  return isSubscriptionCliProvider(model.provider) &&
     model.metadata?.billingMode === "subscription" &&
     model.metadata.pricingSemantics === "capacity_opportunity_cost";
 }
 
 export function hasKnownMarginalPrice(model: ModelDescriptor): boolean {
   if (model.metadata?.pricingStatus === "unknown") return false;
-  if (["local", "mock", "codex", "antigravity"].includes(model.provider)) return true;
+  if (model.provider === "local" || model.provider === "mock" || isSubscriptionCliProvider(model.provider)) return true;
   if (model.metadata?.freeVariant === true) return true;
   return (
     Number.isFinite(model.pricing.inputPerMillionUsd) &&

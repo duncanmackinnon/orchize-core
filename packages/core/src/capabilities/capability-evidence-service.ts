@@ -18,6 +18,7 @@ import type {
 } from "@orchize/contracts";
 import { CORE_CAPABILITY_DOMAINS } from "@orchize/contracts";
 import { evaluateCapabilityRoutingAdmission } from "./capability-bundle.js";
+import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
 
 export interface CapabilityEvidenceStore {
   saveCapabilityEvidenceSnapshot(
@@ -1976,7 +1977,7 @@ function atlasEvidenceStatus(
 }
 
 function atlasPricingKnown(model: ModelDescriptor): boolean {
-  if (["local", "mock", "codex", "antigravity"].includes(model.provider)) return true;
+  if (model.provider === "local" || model.provider === "mock" || isSubscriptionCliProvider(model.provider)) return true;
   if (model.metadata?.freeVariant === true) return true;
   return (
     model.pricing.inputPerMillionUsd > 0 ||
