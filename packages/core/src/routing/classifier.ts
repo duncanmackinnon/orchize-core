@@ -12,7 +12,7 @@ export interface Classification {
 }
 
 export function classifyTask(prompt: string): Classification {
-  const normalized = intentBearingPrompt(prompt).toLowerCase();
+  const normalized = withoutQuotedPassages(intentBearingPrompt(prompt).toLowerCase());
   const affirmative = normalized
     .replace(
       /\b(?:do not|don't|dont|never)\s+(?:write|edit|modify|create|build|make|generate|delete|install|commit|access|inspect|read|search)\b(?:(?!\b(?:and|but|then|instead|however)\b)[^,.!?;\n])*/g,
@@ -134,10 +134,10 @@ export function classifyTask(prompt: string): Classification {
       ? "software"
       : "business";
   } else if (
-    /(repository|repo|codebase).*(question|explain|how|where|inspect|report|identify|find|show|tell)/.test(
+    /\b(?:repository|repo|codebase)\b.*\b(?:question|explain|how|where|inspect|report|identify|find|show|tell)\b/.test(
       affirmative
     ) ||
-    /(inspect|read|report|identify|find|show|tell).*(repository|repo|codebase|workspace|package\.json|source|file|directory)/.test(
+    /\b(?:inspect|read|report|identify|find|show|tell)\b.*\b(?:repository|repo|codebase|workspace|package\.json|source|files?|director(?:y|ies))\b/.test(
       affirmative
     ) ||
     /package\.json.*(name|version|script|dependenc)/.test(affirmative)
@@ -232,6 +232,18 @@ export function stripUntrustedReferenceMaterial(prompt: string): string {
  * explicit leading/trailing command lines; document-only prompts use a bounded
  * heading/summary window and can then be clarified by the TaskCompiler.
  */
+/**
+ * Quoted sentences in a request are material to work on (support messages,
+ * log lines, reviews), not instructions. "The export button does nothing" in a
+ * list of tickets to sort must not turn the request into a code edit. Short
+ * quoted tokens such as "src/app.ts" or "Save" stay, because they usually name
+ * the target of the instruction.
+ */
+function withoutQuotedPassages(text: string): string {
+  return text.replace(/"([^"\n]{1,400})"|\u201c([^\u201d\n]{1,400})\u201d/g, (match, straight?: string, curly?: string) =>
+    ((straight ?? curly ?? "").trim().split(/\s+/).length >= 3 ? " (quoted) " : match));
+}
+
 function intentBearingPrompt(prompt: string): string {
   const trimmed = stripUntrustedReferenceMaterial(prompt);
   if (trimmed.length <= 5_000) return trimmed;
