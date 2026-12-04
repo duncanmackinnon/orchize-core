@@ -2442,8 +2442,21 @@ function clampProbability(value: number): number {
 export function applyBoundedChatPolicy(route: RoutePlan, permitted: string[] | undefined): void {
   if (route.riskLevel === "critical" || route.models.length !== 1 || route.modelStrategy !== "single_model" ||
       route.maxBudgetUsd !== 0 || route.expectedCostUsd !== 0 || route.cashCostBasis !== "subscription_included") return;
+  if (!isSubscriptionCliProvider(route.models[0]!.provider) || !permitted?.includes(route.models[0]!.provider)) return;
+  const equivalent = cheaperEquivalentChatRoute(route, permitted);
+  if (equivalent) {
+    const replaced = route.models.map((selection) => `${selection.provider} / ${selection.id}`).join(", ");
+    Object.assign(route, {
+      models: structuredClone(equivalent.models), modelStrategy: equivalent.strategy, strategy: "human_review",
+      expectedQuality: equivalent.expectedSuccess, expectedQualityLowerBound: equivalent.qualityLowerBound ?? equivalent.expectedSuccess,
+      expectedCostUsd: equivalent.expectedCostUsd, cashCostBasis: equivalent.cashCostBasis, costBreakdown: equivalent.costBreakdown,
+      expectedLatencyMs: equivalent.expectedLatencyMs, selectionEvidence: equivalent.evidenceLevel,
+      benchmarkProfileUsed: equivalent.benchmarkProfileId, measurement: equivalent.measurement,
+      routingCostBasis: equivalent.routingCostBasis, routingCostBasisUsd: equivalent.routingCostBasisUsd,
+      shadowCandidates: [...new Set([...(route.shadowCandidates ?? []), replaced])]
+    });
+  }
   const model = route.models[0]!;
-  if (!isSubscriptionCliProvider(model.provider) || !permitted?.includes(model.provider)) return;
   const candidate = route.candidates.find(c => c.strategy === "single_model" && c.models.length === 1 &&
     c.models[0]!.provider === model.provider && c.models[0]!.id === model.id &&
     c.cashCostBasis === "subscription_included" && c.expectedCostUsd === 0 &&
@@ -2451,9 +2464,41 @@ export function applyBoundedChatPolicy(route: RoutePlan, permitted: string[] | u
   if (!candidate) return;
   if (route.strategy === "human_review") {
     route.strategy = candidate.strategy;
-    route.rationale = `Automatic chat selected ${model.provider} / ${model.id} within the permitted subscriptions and zero additional cash limit. Local quality evidence is incomplete. Route evidence: ${candidate.evidenceLevel ?? "unknown"}.`;
+    route.rationale = `Automatic chat selected ${model.provider} / ${model.id} within the permitted subscriptions and zero additional cash limit. Local quality evidence is incomplete. Route evidence: ${candidate.evidenceLevel ?? "unknown"}.` +
+      (equivalent ? ` Its quality bound is no lower than the externally evidenced route ${route.shadowCandidates.at(-1)}, at under a quarter of the allowance.` : "");
   }
   route.requiresApproval = false;
+}
+
+/** How much cheaper an unproven route must be to replace an evidenced one of no higher quality bound. */
+const EQUIVALENT_ROUTE_MAX_COST_RATIO = 0.25;
+
+/**
+ * Automatic chat already runs unproven subscription routes. So for low-risk
+ * work it should not pay for a route only because it carries external
+ * evidence when that evidence gives it no higher quality bound than a far
+ * cheaper permitted route: benchmark priors for one reasoning effort of a large
+ * model made it the only "eligible" route for short classification tasks,
+ * at hundreds of times the allowance of a smaller model with the same bound.
+ */
+function cheaperEquivalentChatRoute(route: RoutePlan, permitted: string[]): RouteCandidate | undefined {
+  if (route.riskLevel !== "low" || route.strategy === "human_review") return undefined;
+  if (route.selectionObjective && route.selectionObjective !== "lowest_expected_cost_per_verified_outcome") return undefined;
+  const selected = route.models[0]!;
+  const current = route.candidates.find((c) => c.strategy === "single_model" && c.models.length === 1 &&
+    c.models[0]!.provider === selected.provider && c.models[0]!.id === selected.id);
+  if (!current) return undefined;
+  const bound = (c: RouteCandidate) => c.qualityLowerBound ?? c.expectedSuccess;
+  const cost = (c: RouteCandidate) => candidateRoutingCost(c);
+  const currentCost = cost(current);
+  if (!(currentCost > 0)) return undefined;
+  return route.candidates
+    .filter((c) => c !== current && c.strategy === "single_model" && c.models.length === 1 &&
+      isSubscriptionCliProvider(c.models[0]!.provider) && permitted.includes(c.models[0]!.provider) &&
+      c.cashCostBasis === "subscription_included" && c.expectedCostUsd === 0 &&
+      c.rejectionReasons.every((r) => r === "quality_unproven" || r === "measurement_unproven") &&
+      bound(c) >= bound(current) && cost(c) <= currentCost * EQUIVALENT_ROUTE_MAX_COST_RATIO)
+    .sort((a, b) => cost(a) - cost(b) || candidateEffortWeight(a) - candidateEffortWeight(b))[0];
 }
 
 function hasOnlyQualityRejections(candidate: RouteCandidate): boolean {
