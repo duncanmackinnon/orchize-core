@@ -269,7 +269,7 @@ function buildGraph(
     const effects: SideEffectClass[] = [];
     if (executors.includes("routed_model")) effects.push("model_egress");
     if (executors.includes("sealed_program")) effects.push("sealed_execute");
-    const nodeVerifiers = verifierChain(deliverable, googleWrite);
+    const nodeVerifiers = verifierChain(deliverable);
     if (executors.includes("sealed_program")) {
       nodeVerifiers.unshift(
         verifier("sealed-execution", "sealed_command"),
@@ -501,7 +501,7 @@ function createNode(input: {
   };
 }
 
-function verifierChain(deliverable: OutcomeDeliverable, googleWrite: boolean): VerifierSpec[] {
+function verifierChain(deliverable: OutcomeDeliverable): VerifierSpec[] {
   const chain: VerifierSpec[] = [verifier("content-hash", "content_hash")];
   if (deliverable.requiredArtifactKinds.includes("structured-data")) {
     chain.push(verifier("schema", "json_schema"));
@@ -571,7 +571,7 @@ function boundedDataProfileProgram(): {
   capability: "bounded_data_profile_v1";
   runtime: "node";
   programSource: string;
-  allowedOutputs: Array<{ path: string; kind: "file" }>;
+  allowedOutputs: { path: string; kind: "file" }[];
   outputMimeTypes: Record<string, string>;
 } {
   return {
@@ -719,10 +719,8 @@ interface CompiledGooglePlan {
   removeParentIds?: string[];
   range?: string;
   touchedRanges?: string[];
-  sheetMutations?: Array<
-    | { kind: "bold_header"; range: string }
-    | { kind: "auto_resize_columns"; range: string }
-  >;
+  sheetMutations?: (| { kind: "bold_header"; range: string }
+    | { kind: "auto_resize_columns"; range: string })[];
   calendarId?: string;
   calendarIds?: string[];
   calendar?: GoogleResourceRef;
@@ -891,12 +889,12 @@ function exactA1Range(prompt: string): string | undefined {
 function inferDriveActionNodes(
   prompt: string,
   resources: GoogleResourceRef[]
-): Array<{
+): {
   id: string;
   title: string;
   description: string;
   plan: CompiledGooglePlan;
-}> {
+}[] {
   const content = resources.filter(isContentResource);
   const target = content.find((resource) => resource.mimeType !== "application/vnd.google-apps.folder") ?? content[0];
   const selectedFolder = content.find((resource) =>

@@ -263,7 +263,7 @@ async function captureSnapshotPlan(
     })
     .sort((left, right) => left.localeCompare(right));
   const changes: ManagedEnvironmentChange[] = [];
-  const targetBindings: Array<{ path: string; sha256: string | null }> = [];
+  const targetBindings: { path: string; sha256: string | null }[] = [];
 
   for (const relativePath of changedPaths) {
     const before = baseline.get(relativePath);
@@ -343,7 +343,7 @@ async function captureWorktreePlan(
   if (status.exitCode !== 0) throw new Error(status.output);
   const tokens = status.output.split("\0").filter(Boolean);
   const changes: ManagedEnvironmentChange[] = [];
-  const targetBindings: Array<{ path: string; sha256: string | null }> = [];
+  const targetBindings: { path: string; sha256: string | null }[] = [];
   for (let index = 0; index < tokens.length; index += 2) {
     const statusCode = tokens[index] ?? "M";
     const relativePath = normalizeRelativePath(tokens[index + 1] ?? "");

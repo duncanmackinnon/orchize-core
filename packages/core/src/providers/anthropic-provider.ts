@@ -60,13 +60,13 @@ export class AnthropicProvider implements ModelProvider {
       });
       if (!response.ok) return [];
       const body = (await response.json()) as {
-        data?: Array<{
+        data?: {
           id?: string;
           display_name?: string;
           max_input_tokens?: number;
           max_tokens?: number;
           capabilities?: Record<string, unknown>;
-        }>;
+        }[];
       };
       return (body.data ?? [])
         .filter((model): model is { id: string; display_name?: string; max_input_tokens?: number; max_tokens?: number; capabilities?: Record<string, unknown> } =>
@@ -91,7 +91,7 @@ export class AnthropicProvider implements ModelProvider {
       .join("\n");
     let breakpointsPlaced = 0;
     const rawTools = toAnthropicTools(request.tools) as
-      | Array<Record<string, unknown>>
+      | Record<string, unknown>[]
       | undefined;
     const tools = rawTools?.length
       ? rawTools.map((tool, index) => {
@@ -115,10 +115,10 @@ export class AnthropicProvider implements ModelProvider {
         })()
       : undefined;
     const messages = applyRollingMessageCacheBreakpoint(
-      toAnthropicMessages(request.messages) as Array<{
+      toAnthropicMessages(request.messages) as {
         role: string;
-        content: Array<Record<string, unknown>>;
-      }>,
+        content: Record<string, unknown>[];
+      }[],
       cacheControl,
       () => {
         breakpointsPlaced += 1;
@@ -225,10 +225,10 @@ export class AnthropicProvider implements ModelProvider {
 }
 
 function applyRollingMessageCacheBreakpoint(
-  messages: Array<{ role: string; content: Array<Record<string, unknown>> }>,
+  messages: { role: string; content: Record<string, unknown>[] }[],
   cacheControl: { type: "ephemeral"; ttl: "5m" | "1h" },
   onPlaced: () => void
-): Array<{ role: string; content: Array<Record<string, unknown>> }> {
+): { role: string; content: Record<string, unknown>[] }[] {
   if (messages.length < 2) return messages;
   const targetMessageIndex = messages.length - 2;
   const targetMessage = messages[targetMessageIndex];

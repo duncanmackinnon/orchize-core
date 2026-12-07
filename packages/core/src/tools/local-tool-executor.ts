@@ -9,7 +9,6 @@ import {
   readdir,
   realpath,
   rm,
-  stat,
   writeFile
 } from "node:fs/promises";
 import path from "node:path";
@@ -54,7 +53,7 @@ interface ProcessResult {
   completionReason?: "startup_confirmed";
 }
 
-export interface SealedWorkspaceCommandInput {
+interface SealedWorkspaceCommandInput {
   workspace: string;
   command: { executable: string; args: string[] };
   expectedExitCode: number;

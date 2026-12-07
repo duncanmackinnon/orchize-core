@@ -42,14 +42,14 @@ export interface ModelDeflationTrajectory {
 
 export interface BudgetPurchasingPowerProjection {
   monthlyBudgetUsd: number;
-  horizons: Array<{
+  horizons: {
     horizonMonths: number;
     targetDate: string;
     effectivePurchasingPowerMultiplier: number;
     equivalentMonthlyTokens: number;
     estimatedRoutineTasksPerMonth: number;
     estimatedFrontierTasksPerMonth: number;
-  }>;
+  }[];
 }
 
 export interface DeflationPlanReport {
@@ -65,7 +65,7 @@ export class TokenDeflationPlanner {
   private readonly annualDeflationRate: number;
   private readonly baseDate: Date;
 
-  constructor(annualDeflationRate: number = 0.70, baseDate: Date = new Date()) {
+  constructor(annualDeflationRate = 0.70, baseDate: Date = new Date()) {
     this.annualDeflationRate = Math.max(0.1, Math.min(0.95, annualDeflationRate));
     this.baseDate = baseDate;
   }
@@ -184,7 +184,7 @@ export class TokenDeflationPlanner {
    */
   generateReport(
     models: ModelPriceSnapshot[],
-    monthlyBudgetUsd: number = 20.0
+    monthlyBudgetUsd = 20.0
   ): DeflationPlanReport {
     const modelTrajectories = models.map((m) => this.projectModelTrajectory(m));
     const budgetProjection = this.projectBudgetPurchasingPower(monthlyBudgetUsd);

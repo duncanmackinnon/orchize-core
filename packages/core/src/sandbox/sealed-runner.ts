@@ -822,7 +822,7 @@ function validateConfig(config: SealedRunnerConfig): void {
 }
 
 function validateLimits(limits: SealedRunnerLimits): void {
-  const integerLimits: Array<[string, number, number]> = [
+  const integerLimits: [string, number, number][] = [
     ["memoryBytes", limits.memoryBytes, DEFAULT_SEALED_RUNNER_LIMITS.memoryBytes],
     ["pids", limits.pids, DEFAULT_SEALED_RUNNER_LIMITS.pids],
     ["scratchBytes", limits.scratchBytes, DEFAULT_SEALED_RUNNER_LIMITS.scratchBytes],

@@ -3,13 +3,13 @@ import type { OutcomeRecord, OutcomeRequestLineage, WorkGraph } from "@orchize/c
 import type { TelemetryStore } from "../telemetry/telemetry-store.js";
 const sha = (text: string, encoding: BufferEncoding = "utf8") => createHash("sha256").update(text, encoding).digest("hex");
 
-export function graphRequestInputs(graph: WorkGraph): Array<string | null> {
+export function graphRequestInputs(graph: WorkGraph): (string | null)[] {
   return [...new Set(graph.nodes.map(node => typeof node.taskSpec?.originalPrompt === "string" && node.taskSpec.originalPrompt.trim()
     ? node.taskSpec.originalPrompt : null))];
 }
 
 export function projectRequestLineage(outcome: OutcomeRecord, retained?: ReturnType<TelemetryStore["listOutcomeRequestInputs"]>): OutcomeRequestLineage {
-  const byRevision = new Map<number, Array<string | null>>();
+  const byRevision = new Map<number, (string | null)[]>();
   for (const row of retained?.inputs ?? []) byRevision.set(row.revision, [...(byRevision.get(row.revision) ?? []), row.prompt]);
   byRevision.set(outcome.graph.revision, graphRequestInputs(outcome.graph));
   const revisions: OutcomeRequestLineage["revisions"] = [], observed = new Set<string>();

@@ -75,7 +75,7 @@ export class TaskMailboxError extends Error {
 }
 
 type Row = Record<string, string | number | bigint | Uint8Array | null>;
-type Context = { scope: Readonly<MailboxScope>; scopeKey: string; sessionId: string };
+interface Context { scope: Readonly<MailboxScope>; scopeKey: string; sessionId: string }
 const MAX_CONTENT_BYTES = 32 * 1024;
 const MAX_MESSAGES = 256;
 const MAX_STAGE_NAMES = 32;

@@ -19,7 +19,6 @@ import type {
   ApprovalGrant,
   ApprovalRequest,
   ApprovalScope,
-  CapacityRouteAdvice,
   ContextTrial,
   EnvironmentKind,
   FusionPanel,
@@ -2500,7 +2499,7 @@ export class RouterRuntime extends EventEmitter {
         }
       };
       if (experiment) {
-        const results: Array<Record<string, unknown>> = [];
+        const results: Record<string, unknown>[] = [];
         for (const arm of contextExperimentArms(experiment)) {
           signal.throwIfAborted();
           this.assertWithinLimits(task, startedAt);
@@ -3726,12 +3725,12 @@ export class RouterRuntime extends EventEmitter {
     task: AgentTask,
     batch: ToolActionBatch
   ): Promise<void> {
-    const candidates: Array<{
+    const candidates: {
       request: ToolRequest;
       reason: string;
       fingerprint: string;
       scopeOptions: ApprovalScope[];
-    }> = [];
+    }[] = [];
     for (const action of batch.actions) {
       const definition = this.tools.get(action.tool);
       this.assertWorkspaceToolScope(task, action.tool);
@@ -6405,11 +6404,11 @@ export class RouterRuntime extends EventEmitter {
       ? this.telemetry.getRun?.(parentRunId) ?? this.tasks.get(parentRunId)
       : undefined;
 
-    let messages: Array<{ role: string; content: string }> | undefined;
+    let messages: { role: string; content: string }[] | undefined;
     let warmModelKeys: string[] | undefined;
 
     if (parentRunId) {
-      const chain: Array<{ role: string; content: string }> = [];
+      const chain: { role: string; content: string }[] = [];
       const visited = new Set<string>();
       const ancestors: AgentTask[] = [];
       let cursorId: string | undefined = parentRunId;

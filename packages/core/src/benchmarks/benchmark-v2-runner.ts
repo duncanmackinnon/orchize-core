@@ -99,12 +99,12 @@ export class BenchmarkV2Runner {
     options: BenchmarkV2RunOptions = {}
   ): Promise<BenchmarkThreeArmComparisonResult> {
     const verifierDirectories = await this.preflightSuite(suite);
-    const armOrder: Array<{
+    const armOrder: {
       id: "baseline_strong" | "baseline_cheap" | "orchize_adaptive";
       target?: BenchmarkTarget;
       label?: string;
       adaptiveRoutingPreferences?: SubmitTaskOptions["adaptiveRoutingPreferences"];
-    }> = [
+    }[] = [
       { id: "baseline_strong", target: arms.baselineStrong },
       { id: "baseline_cheap", target: arms.baselineCheap },
       {
@@ -232,10 +232,7 @@ export class BenchmarkV2Runner {
     );
     const prepared = await prepareFixture(sourceWorkspace);
     try {
-      const setupResults = await runSetupCommands(
-        benchmarkCase,
-        prepared.workspace
-      );
+      const setupResults = runSetupCommands(benchmarkCase);
       const setupPassed = setupResults.every((result) => result.passed);
       const environmentHash = hash({
         repository: benchmarkCase.repository,
@@ -966,32 +963,23 @@ function stableManifest(manifest: Record<string, string>): string {
   );
 }
 
-async function runSetupCommands(
-  benchmarkCase: BenchmarkCase,
-  workspace: string
-): Promise<BenchmarkOracleResult[]> {
-  const results: BenchmarkOracleResult[] = [];
-  for (const command of benchmarkCase.setupCommands) {
-    const started = performance.now();
-    // Package installation and arbitrary setup are intentionally absent from
-    // the pinned alpha image. Cases needing setup must ship a new reviewed
-    // image/digest instead of executing a host command.
-    const result = {
-      exitCode: -1,
-      output: `Setup command ${command.executable} is unsupported in the sealed portable-alpha harness.`
-    };
-    results.push({
-      kind: "command",
-      passed: result.exitCode === 0,
-      supported: false,
-      score: result.exitCode === 0 ? 1 : 0,
-      weight: 0,
-      durationMs: Math.round(performance.now() - started),
-      output: trimOutput(`setup exit ${result.exitCode}\n${result.output}`)
-    });
-    if (result.exitCode !== 0) break;
-  }
-  return results;
+/**
+ * Package installation and arbitrary setup are intentionally absent from the
+ * pinned alpha image: cases needing setup must ship a new reviewed image/digest
+ * instead of executing a host command. The first setup command therefore fails.
+ */
+function runSetupCommands(benchmarkCase: BenchmarkCase): BenchmarkOracleResult[] {
+  const [command] = benchmarkCase.setupCommands;
+  if (!command) return [];
+  return [{
+    kind: "command",
+    passed: false,
+    supported: false,
+    score: 0,
+    weight: 0,
+    durationMs: 0,
+    output: trimOutput(`setup exit -1\nSetup command ${command.executable} is unsupported in the sealed portable-alpha harness.`)
+  }];
 }
 
 function failedSetupObservation(input: {

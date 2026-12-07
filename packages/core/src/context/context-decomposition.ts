@@ -1,6 +1,7 @@
 import type { ProviderMessage } from "@orchize/contracts";
 import { parseContextJson, resolveContextRanges, type ContextSubmission, type ContextSourceRange } from "./context-corpus.js";
-import { ContextExecutionJournal, contextHash } from "./context-execution-journal.js";
+import type { ContextExecutionJournal} from "./context-execution-journal.js";
+import { contextHash } from "./context-execution-journal.js";
 
 export const CONTEXT_EXECUTION_LIMITS = Object.freeze({
   maxDepth: 2, maxModelCalls: 6, maxStages: 8, maxSourceCharacters: 30_000,

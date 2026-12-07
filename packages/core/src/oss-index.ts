@@ -24,8 +24,9 @@ import {
   type ProviderId,
   type RouterConfig
 } from "./config.js";
+import type {
+  MemorySecretsProvider} from "./enterprise/local-services.js";
 import {
-  MemorySecretsProvider,
   PersistentLocalSecretsProvider
 } from "./enterprise/local-services.js";
 import { TelemetryStore } from "./telemetry/telemetry-store.js";

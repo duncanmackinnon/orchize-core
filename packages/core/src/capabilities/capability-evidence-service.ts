@@ -149,7 +149,7 @@ export class CapabilityEvidenceService {
   >();
   private reasoningVariantsByIdentity = new Map<
     string,
-    Array<{ effort: ReasoningEffort; ids: string[] }>
+    { effort: ReasoningEffort; ids: string[] }[]
   >();
   private matchingEvidenceCache = new Map<string, WeightedEvidence[]>();
   private assessmentCache = new Map<
@@ -1340,29 +1340,6 @@ function parseReasoningVariant(
     baseModelId: match[1]!,
     effort: value === "med" ? "medium" : (value as ReasoningEffort)
   };
-}
-
-function modelMatchesEvidenceBase(
-  model: Pick<ModelDescriptor, "id" | "provider" | "displayName"> & {
-    metadata?: Record<string, unknown>;
-  },
-  evidenceBaseModelId: string
-): boolean {
-  const evidenceStrict = strictIdentity(evidenceBaseModelId);
-  const evidenceNormalized = normalizedAlias(evidenceBaseModelId);
-  const evidenceFamily = modelFamilySignature(evidenceBaseModelId);
-  return [
-    model.id,
-    `${model.provider}/${model.id}`,
-    `${model.provider}:${model.id}`,
-    model.displayName,
-    ...configuredModelAliases(model)
-  ].some(
-    (alias) =>
-      strictIdentity(alias) === evidenceStrict ||
-      normalizedAlias(alias) === evidenceNormalized ||
-      modelFamilySignature(alias) === evidenceFamily
-  );
 }
 
 function hasExplicitRouteConfiguration(modelId: string): boolean {

@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("provider model discovery", () => {
   it("discovers current Anthropic models from the provider models API", async () => {
-    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const calls: { url: string; init?: RequestInit }[] = [];
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       calls.push({ url: String(input), init });
       return jsonResponse({
@@ -227,7 +227,7 @@ describe("provider model discovery", () => {
   });
 
   it("recovers a local server tool-argument failure as a structured text action", async () => {
-    const bodies: Array<Record<string, unknown>> = [];
+    const bodies: Record<string, unknown>[] = [];
     globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
       bodies.push(
         JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>
@@ -289,10 +289,10 @@ describe("provider model discovery", () => {
     assert.equal(bodies[1]?.tool_choice, "none");
     assert.equal(bodies[1]?.tools, undefined);
     assert.deepEqual(bodies[1]?.response_format, { type: "json_object" });
-    const retryMessages = bodies[1]?.messages as Array<{
+    const retryMessages = bodies[1]?.messages as {
       role?: string;
       content?: string;
-    }>;
+    }[];
     assert.equal(retryMessages[0]?.role, "system");
     assert.equal(
       retryMessages.filter((message) => message.role === "system").length,

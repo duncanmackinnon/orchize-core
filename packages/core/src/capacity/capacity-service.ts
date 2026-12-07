@@ -2179,7 +2179,7 @@ function buildUtilization(
       : capacityUsageState(source, remainingUnits);
     const usageConfidence = quotaWindow
       ? providerMeasurementConfidence(providerMeasurement)
-      : capacityUsageConfidence(source, usageState, usage);
+      : capacityUsageConfidence(usageState, usage);
     const usageLeftSource = quotaWindow
       ? providerMeasurement?.integrationId === "google_ai_plan_status"
         ? "google_ai_status"
@@ -2498,7 +2498,6 @@ function capacityUsageState(
 }
 
 function capacityUsageConfidence(
-  source: CapacitySource,
   usageState: CapacityUsageState,
   usage: CapacityUsageObservation[]
 ): CapacityUsageConfidence {

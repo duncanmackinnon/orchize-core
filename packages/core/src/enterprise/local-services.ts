@@ -111,11 +111,11 @@ export class MemorySecretsProvider implements SecretsProvider {
     return this.values.has(name) ? this.sources.get(name) : undefined;
   }
 
-  protected secretEntries(): Array<{
+  protected secretEntries(): {
     name: string;
     value: string;
     source: LocalSecretSource;
-  }> {
+  }[] {
     return [...this.values.entries()].map(([name, value]) => ({
       name,
       value,

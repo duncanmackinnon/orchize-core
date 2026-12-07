@@ -25,7 +25,7 @@ export interface SubscriptionPlanProfile {
 export type QuotaPoolResolver = (
   modelId: string,
   displayName?: string,
-  livePools?: ReadonlyArray<{ id: string; name?: string; description?: string }>
+  livePools?: readonly { id: string; name?: string; description?: string }[]
 ) => AntigravityQuotaPoolId;
 
 export type SubscriptionPlanProfileResolver = (
@@ -151,7 +151,7 @@ export function inferCapacityPace(
  * too quickly. A healthy weekly allowance cannot hide a stressed 5-hour pool.
  */
 export function constrainingCapacityPace(
-  windows: Array<{ windowId: string; pace: CapacityPaceInference }>,
+  windows: { windowId: string; pace: CapacityPaceInference }[],
   planningWindowId?: string
 ): CapacityPaceInference | undefined {
   const pressure = (pace: CapacityPaceInference) =>
@@ -171,7 +171,7 @@ export function constrainingCapacityPace(
 export function defaultResolveQuotaPool(
   modelId: string,
   displayName?: string,
-  livePools?: ReadonlyArray<{ id: string; name?: string; description?: string }>
+  livePools?: readonly { id: string; name?: string; description?: string }[]
 ): AntigravityQuotaPoolId {
   if (livePools?.length) {
     const cleanDisplay = (displayName ?? "")

@@ -83,16 +83,16 @@ const tableCache = new Map<string, BenchmarkScoreTable>();
 export class BenchmarkScoreTable {
   private readonly byCategory = new Map<
     CapabilityDomainId,
-    ReadonlyArray<BenchmarkScoreTableEntry>
+    readonly BenchmarkScoreTableEntry[]
   >();
   private readonly byModelKey = new Map<string, ModelTableRecord>();
-  readonly categories: ReadonlyArray<CapabilityDomainId>;
+  readonly categories: readonly CapabilityDomainId[];
   readonly generatedAt: string;
 
   constructor(
     models: ModelDescriptor[],
     evidence?: CapabilityAssessor,
-    categories: ReadonlyArray<CapabilityDomainId> = DEFAULT_CAPABILITY_ATLAS_DOMAINS,
+    categories: readonly CapabilityDomainId[] = DEFAULT_CAPABILITY_ATLAS_DOMAINS,
     generatedAt: string = new Date().toISOString()
   ) {
     this.generatedAt = generatedAt;
@@ -153,7 +153,7 @@ export class BenchmarkScoreTable {
       >();
       let scoreSum = 0;
       let scoreCount = 0;
-      const pendingEntries: Array<{
+      const pendingEntries: {
         category: CapabilityDomainId;
         benchmarkScore: number;
         confidenceLowerBound: number;
@@ -163,7 +163,7 @@ export class BenchmarkScoreTable {
         scorePerDollar: number;
         sourceIds: string[];
         benchmarkIds: string[];
-      }> = [];
+      }[] = [];
 
       for (const category of uniqueCategories) {
         const assessment = evidence?.assessModel(model, [
@@ -320,7 +320,7 @@ export class BenchmarkScoreTable {
   /** O(1) lookup of models ranked by cost-to-score ratio for a single category. */
   lookupCategory(
     category: CapabilityDomainId
-  ): ReadonlyArray<BenchmarkScoreTableEntry> {
+  ): readonly BenchmarkScoreTableEntry[] {
     return this.byCategory.get(category) ?? [];
   }
 

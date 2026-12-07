@@ -76,8 +76,8 @@ export interface LocalFinanceInput {
   synthetic: boolean;
   currency: string;
   period: { start: string; end: string };
-  invoices: Array<{ id: string; category: string; date: string; currency: string; amount: string; status: "posted" | "draft" | "void" }>;
-  budgets: Array<{ category: string; currency: string; amount: string }>;
+  invoices: { id: string; category: string; date: string; currency: string; amount: string; status: "posted" | "draft" | "void" }[];
+  budgets: { category: string; currency: string; amount: string }[];
 }
 
 type Exclusion = "draft" | "void" | "outside_period";
@@ -90,7 +90,7 @@ export interface LocalFinanceReport {
   sourceHash: string;
   accountingBasis: "posted invoice amounts; credits negative; no tax or FX inference";
   rows: LedgerRow[];
-  categories: Array<{ category: string; invoiceCount: number; spendCents: number; budgetCents: number | null; varianceCents: number | null }>;
+  categories: { category: string; invoiceCount: number; spendCents: number; budgetCents: number | null; varianceCents: number | null }[];
   totals: { sourceRows: number; includedRows: number; excludedRows: number; sourceCents: number; excludedCents: number; spendCents: number; budgetCents: number; varianceCents: number; unbudgetedSpendCents: number };
 }
 
@@ -340,7 +340,7 @@ function hash(value: string): string { return createHash("sha256").update(value)
 /** Syntax is already valid JSON. Track each object's keys without flattening nested objects or strings. */
 export function rejectDuplicateJsonKeys(text: string): void {
   const tokens = text.match(/"(?:\\[\s\S]|[^"\\])*"|[{}\[\]:,]|[^\s{}\[\]:,"]+/g) ?? [];
-  const scopes: Array<Set<string> | null> = [];
+  const scopes: (Set<string> | null)[] = [];
   for (const [index, token] of tokens.entries()) {
     if (token === "{" || token === "[") {
       scopes.push(token === "{" ? new Set<string>() : null);

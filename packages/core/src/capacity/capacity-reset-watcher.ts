@@ -79,7 +79,7 @@ export class CapacityResetWatcher {
     let totalResumed = 0;
 
     // Check each provider with held tasks
-    const providers: Array<"codex" | "antigravity"> = [
+    const providers: ("codex" | "antigravity")[] = [
       ...new Set(
         heldTasks.map((t: AgentTask) => t.subscriptionReserveHold!.provider)
       )

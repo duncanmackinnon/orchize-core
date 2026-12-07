@@ -16,8 +16,7 @@ import type {
   ProviderRequest,
   ProviderResponse,
   RoutePlan,
-  TaskSpec,
-  ToolRequest
+  TaskSpec
 } from "@orchize/contracts";
 import { defaultPanels, type RouterConfig } from "../config.js";
 import { MockProvider } from "../providers/mock-provider.js";
@@ -320,9 +319,9 @@ describe("RouterRuntime", () => {
       if (calls === 1) { remaining = 0; throw new SubscriptionLimitError(subscriptionProvider); }
       return modelResponse(request.model, "Recovered original task");
     } };
-    type TestController = { compileAndPlan(task: AgentTask): Promise<void>; prepareEnvironment(task: AgentTask): Promise<void>;
+    interface TestController { compileAndPlan(task: AgentTask): Promise<void>; prepareEnvironment(task: AgentTask): Promise<void>;
       collectInitialEvidence(task: AgentTask): Promise<unknown[]>; generateAction(task: AgentTask): Promise<never>; execute(id: string): Promise<void>;
-      completeModel(task: AgentTask, request: Omit<ProviderRequest, "model">, key: string): Promise<ProviderResponse> };
+      completeModel(task: AgentTask, request: Omit<ProviderRequest, "model">, key: string): Promise<ProviderResponse> }
     const measurement = () => ({ ...reserveMeasurement(remaining),
       ...(subscriptionProvider === "antigravity" ? {
         sourceId: "capacity:google-ai-pro", provider: "google",
@@ -624,7 +623,7 @@ describe("RouterRuntime", () => {
       if (interrupted) await assert.rejects(first, /Interrupted after provider dispatch/); else await first;
       telemetry.close(); telemetry = await TelemetryStore.open(file);
       const recovered = new RouterRuntime(testConfig(directory), provider, [], telemetry);
-      const changes: Array<(task: AgentTask) => void> = [
+      const changes: ((task: AgentTask) => void)[] = [
         task => { task.workspacePath = alternate; },
         task => { task.trustPreset = "supervised"; },
         task => { task.environmentKind = "snapshot"; task.environmentPath = alternate; },
@@ -1148,7 +1147,7 @@ describe("RouterRuntime", () => {
     const directory = await mkdtemp(path.join(tmpdir(), "altcanvas-subscription-route-"));
     const telemetry = await TelemetryStore.open(path.join(directory, "telemetry.sqlite"));
     const config = testConfig(directory);
-    const calls: Array<{ provider: string; request: ProviderRequest }> = [];
+    const calls: { provider: string; request: ProviderRequest }[] = [];
     const adapters = ["openai", "codex"].map((provider): ModelProvider => ({
       id: provider,
       isAvailable: () => true,
@@ -4653,9 +4652,9 @@ function adaptiveSubscriptionDescriptors(): ModelDescriptor[] {
 }
 
 function invokeDelegate(runtime: RouterRuntime, task: AgentTask, role: "planner" | "researcher" | "debugger" | "reviewer" | "judge" | "synthesis",
-  instruction: string, observations: Array<{ label: string; output: string }>): Promise<ProviderResponse> {
+  instruction: string, observations: { label: string; output: string }[]): Promise<ProviderResponse> {
   return (runtime as unknown as { delegate(task: AgentTask, role: string, instruction: string,
-    observations: Array<{ label: string; output: string }>, signal: AbortSignal): Promise<ProviderResponse> })
+    observations: { label: string; output: string }[], signal: AbortSignal): Promise<ProviderResponse> })
     .delegate(task, role, instruction, observations, new AbortController().signal);
 }
 
@@ -4813,7 +4812,7 @@ it("pauses a broken verification runner without asking the model to repair infra
 it("dispatches prompt-only tasks without coding-controller bloat, embedded JSON replan loops, or false read-only file-change rejections", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "orchize-direct-prompt-"));
   const telemetry = await TelemetryStore.open(path.join(directory, "state.sqlite"));
-  let seenMessages: Array<{ role: string; content: string }> = [];
+  let seenMessages: { role: string; content: string }[] = [];
   let seenMaxTokens = 0;
   const provider: ModelProvider & { supportsSubscriptionOnlyExecution(): boolean } = {
     id: "antigravity",
@@ -5570,8 +5569,8 @@ it("does not stall task completion on slow post-turn liveCapacitySync while raci
     );
     await capacity.refreshCodexUsage();
 
-    const syncCalls: Array<{ maxAgeMs?: number }> = [];
-    const releaseResolvers: Array<() => void> = [];
+    const syncCalls: { maxAgeMs?: number }[] = [];
+    const releaseResolvers: (() => void)[] = [];
     let settledSyncCalls = 0;
     const slowLiveSync = async (options?: { providers?: string[]; maxAgeMs?: number }) => {
       syncCalls.push({ maxAgeMs: options?.maxAgeMs });
@@ -5771,8 +5770,8 @@ it("RouterRuntime bounds slow pre-route sync when one subscription is healthy (>
     );
     await Promise.all([capacity.refreshCodexUsage(), capacity.refreshGoogleAiUsage()]);
 
-    const syncCalls: Array<{ maxAgeMs?: number }> = [];
-    const releaseResolvers: Array<() => void> = [];
+    const syncCalls: { maxAgeMs?: number }[] = [];
+    const releaseResolvers: (() => void)[] = [];
     let settledSyncCalls = 0;
     const slowLiveSync = async (options?: { providers?: string[]; maxAgeMs?: number }) => {
       syncCalls.push({ maxAgeMs: options?.maxAgeMs });

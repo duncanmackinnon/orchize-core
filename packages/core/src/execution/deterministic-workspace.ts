@@ -136,7 +136,7 @@ export async function executeDeterministicWorkspaceRequest(
   const stopped = new Set<string>();
   const excluded = { directories: 0, sensitive: 0, links: 0, nonText: 0, tooLarge: 0, unreadable: 0 };
   let entriesVisited = 0, filesInspected = 0, bytesRead = 0, outputCharacters = 0;
-  const matches: Array<{ file: string; line?: number; column?: number; snippet?: string; snippetStartColumn?: number; sourceSha256?: string }> = [];
+  const matches: { file: string; line?: number; column?: number; snippet?: string; snippetStartColumn?: number; sourceSha256?: string }[] = [];
   const pending = [{ directory: scope, depth: 0 }];
   const check = (): boolean => {
     if (signal?.aborted) throw new Error("Run paused or cancelled during deterministic workspace inspection.");

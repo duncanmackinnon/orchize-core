@@ -2306,7 +2306,7 @@ function normalizeGatewayToolChoice(
 function formatOpenAIToolCalls(
   toolCalls: ProviderToolCall[] | undefined,
   includeIndex = false
-): Array<Record<string, unknown>> | undefined {
+): Record<string, unknown>[] | undefined {
   if (!toolCalls?.length) return undefined;
   return toolCalls.map((call, index) => ({
     ...(includeIndex ? { index } : {}),
@@ -2319,8 +2319,8 @@ function formatOpenAIToolCalls(
   }));
 }
 
-function buildResponsesOutput(response: ProviderResponse): Array<Record<string, unknown>> {
-  const output: Array<Record<string, unknown>> = [];
+function buildResponsesOutput(response: ProviderResponse): Record<string, unknown>[] {
+  const output: Record<string, unknown>[] = [];
   if (response.content || !response.toolCalls?.length) {
     output.push({
       type: "message",
@@ -2420,14 +2420,14 @@ function deriveSessionKeys(
 function buildEmpiricalPriorsFromObservations(
   observations: GatewayUsageObservation[]
 ): Map<string, EmpiricalModelPrior> {
-  const records: Array<{
+  const records: {
     bucket?: RoutingCapabilityBucket;
     taskType?: TaskType;
     modelKey: string;
     passed: boolean;
     latencyMs?: number;
     timestamp?: string;
-  }> = [];
+  }[] = [];
   for (const obs of observations) {
     if (isPreSpendObservation(obs)) continue;
     if (!obs.provider || !obs.executedModel) continue;

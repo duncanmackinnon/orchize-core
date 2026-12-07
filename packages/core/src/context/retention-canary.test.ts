@@ -112,7 +112,7 @@ describe("experimental instruction-retention canary", () => {
 
   it("does not inject into schemas, tools, workspace execution or unspecified formats", () => {
     const toolCall = { id: "call-1", name: "write_file", arguments: { path: "file" } };
-    const cases: Array<Partial<ProviderRequest>> = [
+    const cases: Partial<ProviderRequest>[] = [
       { responseFormat: undefined }, { responseFormat: "json" },
       { responseJsonSchema: { name: "result", schema: { type: "object" } } },
       { workspacePath: "C:/workspace" }, { toolChoice: "required" }, { toolChoice: "auto" },

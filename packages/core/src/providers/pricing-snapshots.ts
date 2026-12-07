@@ -4,7 +4,7 @@ import type { ModelPricing } from "@orchize/contracts";
 
 const PRICING_FILENAME = "model-pricing.json";
 
-export interface PricingSnapshotEntry {
+interface PricingSnapshotEntry {
   provider: string;
   modelId: string;
   aliases?: string[];
@@ -119,7 +119,7 @@ export function validatePricingSnapshotBundle(
   }
 }
 
-export function pricingAgeDays(
+function pricingAgeDays(
   effectiveDate: string,
   now: Date = new Date()
 ): number {

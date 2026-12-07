@@ -86,7 +86,7 @@ test("exact cents reconcile credits, period boundaries, exclusions, missing and 
 });
 
 test("malformed data fails closed instead of silently dropping rows", async () => {
-  const cases: Array<(input: LocalFinanceInput) => void> = [
+  const cases: ((input: LocalFinanceInput) => void)[] = [
     (input) => { input.invoices[1]!.id = input.invoices[0]!.id; },
     (input) => { input.invoices[0]!.currency = "USD"; },
     (input) => { input.invoices[0]!.amount = "0.001"; },
@@ -114,7 +114,7 @@ test("malformed data fails closed instead of silently dropping rows", async () =
 
 test("independent verifier detects plausible aggregate, source, budget and row tampering", async () => {
   const input = await fixture();
-  const cases: Array<(report: ReturnType<typeof buildFinanceReport>) => void> = [
+  const cases: ((report: ReturnType<typeof buildFinanceReport>) => void)[] = [
     (report) => { report.totals.spendCents++; report.totals.sourceCents++; },
     (report) => { report.rows[6]!.exclusion = undefined; },
     (report) => { report.rows[0]!.invoiceId = "OTHER"; },

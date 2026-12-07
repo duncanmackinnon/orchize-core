@@ -2,7 +2,6 @@ import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import {
   CommunitySkillRegistry,
-  SKILL_3D_BUTTONS_UI,
   type CommunitySkill
 } from "./community-skill-registry.js";
 

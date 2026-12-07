@@ -252,11 +252,11 @@ export interface OutcomeContract {
     wallTimeMs: number;
     humanMinutes?: number;
   };
-  permittedResources: Array<{
+  permittedResources: {
     id: string;
     kind: "local" | "google_drive" | "google_calendar" | "google_tasks";
     access: "read" | "write";
-  }>;
+  }[];
   permittedProviderIds: string[];
   permittedExecutorKinds: WorkExecutorKind[];
   dataPolicy: OutcomeDataPolicy;
@@ -334,8 +334,8 @@ export interface WorkNode {
   domain: TaskDomain;
   taskSpec: TaskSpec;
   dependsOn: string[];
-  inputArtifactRequirements: Array<{ kind: string; fromNodeId?: string; required: boolean }>;
-  outputArtifactRequirements: Array<{ kind: string; mimeType?: string; required: boolean }>;
+  inputArtifactRequirements: { kind: string; fromNodeId?: string; required: boolean }[];
+  outputArtifactRequirements: { kind: string; mimeType?: string; required: boolean }[];
   permittedExecutors: WorkExecutorKind[];
   executorConfig?: Record<string, unknown>;
   verifierChain: VerifierSpec[];
@@ -653,7 +653,7 @@ export interface WorkEvidenceRecord {
   executionAttemptIds: string[];
   linkedRunIds: string[];
   artifactIds: string[];
-  feedback: Array<{ eventId: string; graphRevision: number; reason: string; idempotencyKey: string }>;
+  feedback: { eventId: string; graphRevision: number; reason: string; idempotencyKey: string }[];
   assessment: { id: string; status: OutcomeAssessment["status"]; activeReviewMinutes: number; reworkMinutes: number } | null;
   gaps: string[];
 }
@@ -766,12 +766,12 @@ export interface OutcomeDetailsResponse {
   verifications: VerificationResult[];
   economics: EconomicObservation[];
   events: OutcomeEvent[];
-  externalActions: Array<{
+  externalActions: {
     preview: ExternalActionPreview;
     status: "pending" | "approved" | "rejected" | "expired";
     detailAvailable: boolean;
     decision?: ExternalActionDecision;
-  }>;
+  }[];
 }
 
 /** Local, content-free learning input derived from the current outcome revision. */
@@ -797,12 +797,12 @@ export interface OutcomeLearningEvidence {
   taskFamily: string;
   assessment: { id: string; revision: number; status: OutcomeAssessment["status"]; activeReviewMinutes: number; reworkMinutes: number } | null;
   attribution: "whole_outcome";
-  configurations: Array<{
+  configurations: {
     attemptId: string; nodeId: string; executor: WorkExecutorKind; status: ExecutionAttempt["status"];
     provider: string | null; requestedModelId: string | null; selectionId: string | null;
     requestedReasoningEffort: string | null; routePlanId: string | null;
-  }>;
-  feedback: Array<{ eventId: string; reason: string }>;
+  }[];
+  feedback: { eventId: string; reason: string }[];
   policyStatus: "learning_disabled" | "awaiting_outcome_assessment" | "requires_separate_case_evaluation";
   gaps: string[];
 }
@@ -830,8 +830,8 @@ export interface OutcomeRequestLineage {
   currentInputSha256: string | null;
   currentCodeUnitsSha256: string | null;
   observedInputSha256s: string[];
-  revisions: Array<{ graphRevision: number; status: "known" | "ambiguous" | "unavailable";
-    inputSha256: string | null; codeUnitsSha256: string | null; codeUnits: number | null }>;
+  revisions: { graphRevision: number; status: "known" | "ambiguous" | "unavailable";
+    inputSha256: string | null; codeUnitsSha256: string | null; codeUnits: number | null }[];
 }
 
 export interface RoutingPolicyEvaluationSummary {
@@ -870,7 +870,7 @@ export interface OutcomeControlRequest {
   reason?: string;
   revisedPrompt?: string;
   /** A reviewed same-task continuation; selected prior outputs remain encrypted references. */
-  followup?: { message: string; artifacts: Array<{ id: string; contentHash: string }> };
+  followup?: { message: string; artifacts: { id: string; contentHash: string }[] };
   /** Explicit same-task preference change, permitted only with bounded replan. */
   primaryObjective?: OutcomeObjectiveDimension;
   /** Explicit user signal, permitted only with pause; never inferred from behavior. */
@@ -1660,7 +1660,7 @@ export interface AdaptiveRoutingEnvelope {
   hash: string;
   routineCandidateId: string;
   reviewCandidateId: string;
-  candidates: Array<{ candidateId: string; selection: ModelSelection }>;
+  candidates: { candidateId: string; selection: ModelSelection }[];
   createdAt: string;
   approvedAt?: string;
 }
@@ -2581,12 +2581,12 @@ export interface SavingsReport {
   totalRequests: number;
   totalSpendUsd: number;
   estimatedAvoidableWasteUsd: number;
-  byTaskType: Array<{
+  byTaskType: {
     taskType: TaskType;
     requests: number;
     spendUsd: number;
     estimatedAvoidableWasteUsd: number;
-  }>;
+  }[];
   opportunities: SavingsOpportunity[];
   generatedAt: string;
 }
@@ -2838,7 +2838,7 @@ export interface CapacityProviderMeasurement {
   pools?: CapacityQuotaPool[];
   selectedWindow?: CapacityQuotaWindow;
   pace?: CapacityPaceInference;
-  windowPaces?: Array<{ windowId: string; pace: CapacityPaceInference }>;
+  windowPaces?: { windowId: string; pace: CapacityPaceInference }[];
   observedAt: string;
   errorCode?: string;
   message?: string;
@@ -2874,7 +2874,7 @@ export interface CapacitySourceUtilization {
   usedRatio?: number;
   quotaWindow?: CapacityQuotaWindow;
   pace?: CapacityPaceInference;
-  windowPaces?: Array<{ windowId: string; pace: CapacityPaceInference }>;
+  windowPaces?: { windowId: string; pace: CapacityPaceInference }[];
   need?: CapacityNeedInference;
   underusedCommitmentUsd: number;
   observedDirectApiCostUsd: number;
@@ -2932,7 +2932,7 @@ export interface CapacityRouteSourceDetail {
   usedRatio?: number;
   quotaWindow?: CapacityQuotaWindow;
   pace?: CapacityPaceInference;
-  windowPaces?: Array<{ windowId: string; pace: CapacityPaceInference }>;
+  windowPaces?: { windowId: string; pace: CapacityPaceInference }[];
   need?: CapacityNeedInference;
   monthlyCostUsd: number;
   canExecuteProgrammatically: boolean;
@@ -3074,7 +3074,7 @@ export interface CapacityHandoffPackage {
   expectedApiFallbackCostUsd: number;
   capabilityPerDollarRationale: string;
   checklist: string[];
-  outcomeOptions: Array<CapacityUsageObservation["outcome"]>;
+  outcomeOptions: CapacityUsageObservation["outcome"][];
   capacityAdvice: CapacityRouteAdvice;
   createdAt: string;
 }
@@ -3110,11 +3110,11 @@ export interface CapacityMetricSnapshot {
   estimatedApiDisplacementUsd: number;
   estimatedMonthlySavingsUsd: number;
   adoptionScore: number;
-  coverageByTaskType: Array<{
+  coverageByTaskType: {
     taskType: TaskType;
     sourceCount: number;
     observedUses: number;
-  }>;
+  }[];
 }
 
 export interface CapacityProofStatement {
@@ -3741,7 +3741,7 @@ export interface BenchmarkCase {
   id: string;
   taskSpec: TaskSpec;
   repository: BenchmarkRepository;
-  setupCommands: Array<{ executable: string; args: string[] }>;
+  setupCommands: { executable: string; args: string[] }[];
   allowedScope: string[];
   oracles: BenchmarkOracle[];
   timeoutMs: number;
@@ -4115,12 +4115,12 @@ export interface ModelStratagemSnapshot {
   taskCoverage: ModelStratagemTaskCoverage[];
   optimizationProofs: OptimizationProof[];
   findings: string[];
-  benchmarkExpansion: Array<{
+  benchmarkExpansion: {
     domain: TaskDomain;
     name: string;
     purpose: string;
     status: "internal_available" | "adapter_planned";
-  }>;
+  }[];
   updatedAt: string;
 }
 
@@ -4327,7 +4327,7 @@ export interface UsageLedgerAttributionSummary {
 export interface UsageLedgerReport {
   syncedAt: string;
   totalEvents: number;
-  totalsBySurface: Array<{
+  totalsBySurface: {
     surface: string;
     provider: string;
     events: number;
@@ -4338,8 +4338,8 @@ export interface UsageLedgerReport {
     reasoningTokens: number;
     firstObservedAt?: string;
     lastObservedAt?: string;
-  }>;
-  totalsByModel: Array<{
+  }[];
+  totalsByModel: {
     provider: string;
     quotaPool: string;
     model: string;
@@ -4349,7 +4349,7 @@ export interface UsageLedgerReport {
     cachedInputTokens: number;
     outputTokens: number;
     reasoningTokens: number;
-  }>;
+  }[];
   calibrations: ProviderBurnCalibration[];
   attributionByPool: Record<string, UsageLedgerAttributionSummary>;
   regimeShifts: ProviderBurnCalibration[];

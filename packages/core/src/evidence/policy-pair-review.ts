@@ -157,7 +157,7 @@ export class PolicyPairReviewService {
   private async material(arm: PolicyArmExecutionEvidence) {
     const outcome = arm.targetOutcomeId && this.telemetry.getOutcome(arm.targetOutcomeId);
     if (!outcome) throw new RoutingPolicyEvaluationError("Review task is unavailable.", 409);
-    const outputs: Array<{ mimeType: string; text: string }> = [];
+    const outputs: { mimeType: string; text: string }[] = [];
     let bytes = Buffer.byteLength(JSON.stringify({ request: outcome.contract.requestedOutcome, criteria: outcome.contract.acceptanceCriteria }), "utf8");
     if (bytes > 400000) throw new RoutingPolicyEvaluationError("Review task material exceeds the bounded package.", 409);
     for (const reference of arm.artifacts) {

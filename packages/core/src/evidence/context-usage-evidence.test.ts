@@ -115,10 +115,10 @@ test("missing receipt, missing call inventory, missing charge, and token mismatc
       cachedInputTokens: 10
     }
   ]);
-  const cases: Array<{
+  const cases: {
     name: string;
     mutate: (details: RunDetailsResponse) => void;
-  }> = [
+  }[] = [
     {
       name: "missing response receipt",
       mutate: (details) => {

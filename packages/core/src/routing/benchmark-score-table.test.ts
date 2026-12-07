@@ -259,7 +259,7 @@ describe("BenchmarkScoreTable & anti-overkill right-sized routing", () => {
       timeout: 5_000
     });
     const parsed = JSON.parse(stdout) as {
-      injectSteps?: Array<{ systemMessage?: { systemMessage?: string } }>;
+      injectSteps?: { systemMessage?: { systemMessage?: string } }[];
     };
     const text = parsed.injectSteps?.[0]?.systemMessage?.systemMessage ?? "";
     assert.match(text, /Orchize active in this workspace/);

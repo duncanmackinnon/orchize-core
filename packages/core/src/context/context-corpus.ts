@@ -25,7 +25,7 @@ export interface ContextSubmission {
   sources: ContextSource[];
   sha256: string;
   experiment?: { version: 1; modelId: string } | {
-    version: 2; modelId: string; order: Array<"direct-full-context" | "lossless-lines-v2">;
+    version: 2; modelId: string; order: ("direct-full-context" | "lossless-lines-v2")[];
   };
 }
 
@@ -43,7 +43,7 @@ export interface ResolvedContextRange extends ContextSourceRange {
 interface ContextPayload {
   version: 1;
   instructions: string;
-  sources: Array<{ id: string; content: string }>;
+  sources: { id: string; content: string }[];
 }
 
 /**
@@ -251,7 +251,7 @@ function assertSubmissionIntegrity(submission: ContextSubmission): void {
 
 function hashSubmission(
   instructions: string,
-  sources: Array<{ id: string; content: string }>
+  sources: { id: string; content: string }[]
 ): string {
   return sha256(JSON.stringify({ version: 1, instructions, sources }));
 }

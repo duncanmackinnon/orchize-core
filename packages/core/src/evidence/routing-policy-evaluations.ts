@@ -38,7 +38,7 @@ export interface RoutingPolicyEvaluationRegistration {
   accountingProtocolSha256: string;
   sampleSizeRationaleSha256: string;
   limits: { maxAdditionalApiUsd: 0; maxInputTokens: number; maxOutputTokens: number; maxModelCalls: number; maxWallTimeMs: number };
-  cases: Array<{ caseId: string; originalInputSha256: string; conditions: PairedPilotConditions }>;
+  cases: { caseId: string; originalInputSha256: string; conditions: PairedPilotConditions }[];
 }
 export interface FrozenEvaluation {
   version: 1;
@@ -50,7 +50,7 @@ export interface FrozenEvaluation {
   sourceSnapshotSha256: string;
   registeredAt: string;
   registration: RoutingPolicyEvaluationRegistration;
-  assignments: Array<{ caseId: string; order: "orchize_first" | "baseline_first" }>;
+  assignments: { caseId: string; order: "orchize_first" | "baseline_first" }[];
 }
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;

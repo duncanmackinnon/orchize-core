@@ -293,7 +293,7 @@ export function providerForConfiguredModel(
   config: RouterConfig,
   modelId: string
 ): ProviderId | undefined {
-  const entries: Array<[ModelProfileRole, string | undefined]> = [
+  const entries: [ModelProfileRole, string | undefined][] = [
     ["cheap", config.models.cheap],
     ["mid", config.models.mid],
     ["frontier", config.models.frontier],
@@ -388,7 +388,7 @@ export function defaultPanels(config: RouterConfig): FusionPanel[] {
 
 function distinctModelReferences(
   config: RouterConfig,
-  values: Array<[ModelProfileRole, string]>
+  values: [ModelProfileRole, string][]
 ): string[] {
   const seen = new Set<string>();
   const result: string[] = [];

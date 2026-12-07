@@ -32,7 +32,7 @@ export function responseCacheOptionsFromEnv(env: NodeJS.ProcessEnv = process.env
   };
 }
 
-export function normalizePromptForCache(prompt: string): string {
+function normalizePromptForCache(prompt: string): string {
   return prompt.normalize("NFC").trim().replace(/\s+/g, " ");
 }
 

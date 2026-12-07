@@ -6,7 +6,7 @@ export interface RetrievalPageOptions {
   query?: unknown;
 }
 
-export interface RetrievalSourceRange {
+interface RetrievalSourceRange {
   /** Half-open character offsets within this page's content. */
   pageStart: number;
   pageEnd: number;
@@ -76,7 +76,7 @@ function lineAt(starts: number[], offset: number): number {
 }
 
 function querySpans(original: string, starts: number[], query: string): SourceSpan[] {
-  const ranges: Array<{ first: number; last: number }> = [];
+  const ranges: { first: number; last: number }[] = [];
   for (let index = 0; index < starts.length; index++) {
     const line = original.slice(starts[index], starts[index + 1] ?? original.length);
     if (!line.toLowerCase().includes(query)) continue;

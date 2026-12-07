@@ -171,7 +171,7 @@ export class DeterministicCanaryVerifier {
       }
 
       const values: number[] = [];
-      const ops: Array<"+" | "-" | "*" | "/"> = [];
+      const ops: ("+" | "-" | "*" | "/")[] = [];
       tokenRegex.lastIndex = 0;
       let tok: RegExpExecArray | null;
       let malformed = false;
@@ -195,7 +195,7 @@ export class DeterministicCanaryVerifier {
       }
 
       const reducedValues: number[] = [values[0]!];
-      const reducedOps: Array<"+" | "-"> = [];
+      const reducedOps: ("+" | "-")[] = [];
       let divideByZero = false;
       for (let i = 0; i < ops.length; i++) {
         const op = ops[i]!;
