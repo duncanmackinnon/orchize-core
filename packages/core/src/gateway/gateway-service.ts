@@ -16,7 +16,6 @@ import type {
   ProviderProgress,
   ProviderRequest,
   ProviderResponse,
-  ProviderToolCall,
   RouteCandidate,
   RoutePreviewRequest,
   RoutePreviewResponse,
@@ -25,7 +24,6 @@ import type {
   SavingsReport,
   TaskSpec,
   TaskType,
-  ToolDefinition,
   UsageImportRecord
 } from "@orchize/contracts";
 import type { RouterConfig } from "../config.js";
@@ -69,45 +67,27 @@ import {
 import type { FusionPanel } from "@orchize/contracts";
 import type { CapabilityEvidenceService } from "../capabilities/capability-evidence-service.js";
 
+import {
+  anthropicDialect,
+  chatDialect,
+  gatewayRequest,
+  headerValue,
+  resolveVirtualGatewayMode,
+  responsesDialect,
+  type AnthropicMessagesBody,
+  type ChatCompletionBody,
+  type GatewayBody,
+  type GatewayDialect,
+  type GatewayRequest,
+  type GatewayResult,
+  type GatewayStream,
+  type ResponsesBody
+} from "./gateway-dialects.js";
+
+export type { AnthropicMessagesBody, ChatCompletionBody, ResponsesBody };
+
 const SESSION_AFFINITY_MAX_ENTRIES = 500;
 const SESSION_AFFINITY_TTL_MS = 30 * 60 * 1000;
-
-export interface ChatCompletionBody {
-  model?: string;
-  messages?: unknown[];
-  max_tokens?: number;
-  temperature?: number;
-  response_format?: { type?: string };
-  tools?: unknown[];
-  tool_choice?: unknown;
-  stream?: boolean;
-  altcanvas?: { mode?: GatewayMode; maxBudgetUsd?: number; approved?: boolean };
-}
-
-export interface ResponsesBody {
-  model?: string;
-  instructions?: string;
-  input?: unknown;
-  max_output_tokens?: number;
-  temperature?: number;
-  text?: { format?: { type?: string } };
-  tools?: unknown[];
-  tool_choice?: unknown;
-  stream?: boolean;
-  altcanvas?: { mode?: GatewayMode; maxBudgetUsd?: number; approved?: boolean };
-}
-
-export interface AnthropicMessagesBody {
-  model?: string;
-  system?: unknown;
-  messages?: unknown[];
-  max_tokens?: number;
-  temperature?: number;
-  tools?: unknown[];
-  tool_choice?: unknown;
-  stream?: boolean;
-  altcanvas?: { mode?: GatewayMode; maxBudgetUsd?: number; approved?: boolean };
-}
 
 interface GatewayPreviewInternalOptions {
   toolsCount?: number;
@@ -501,485 +481,61 @@ export class GatewayService {
     }
   }
 
-  async chatCompletions(
-    body: ChatCompletionBody,
-    headers: IncomingHttpHeaders
-  ): Promise<Record<string, unknown>> {
-    if (body.stream) {
-      throw new Error("Use streamChatCompletions for stream=true gateway requests.");
-    }
-    const messages = toProviderMessages(body.messages ?? []);
-    const resolved = resolveVirtualGatewayMode(body.model, body.altcanvas?.mode, headers);
-    const result = await this.completeGatewayRequest({
-      endpoint: "/v1/chat/completions",
-      requestedModel: body.model,
-      messages,
-      tools: normalizeGatewayTools(body.tools),
-      toolChoice: normalizeGatewayToolChoice(body.tool_choice),
-      maxTokens: body.max_tokens,
-      temperature: body.temperature,
-      responseFormat:
-        body.response_format?.type === "json_object" ? "json" : "text",
-      mode: resolved.mode,
-      headers,
-      maxBudgetUsd: body.altcanvas?.maxBudgetUsd,
-      approved: body.altcanvas?.approved
-    });
-    const openAiToolCalls = formatOpenAIToolCalls(result.response.toolCalls);
-    return {
-      id: `chatcmpl-${result.id}`,
-      object: "chat.completion",
-      created: Math.floor(Date.now() / 1000),
-      model: result.response.model,
-      choices: [
-        {
-          index: 0,
-          message: {
-            role: "assistant",
-            content: result.response.content,
-            ...(openAiToolCalls ? { tool_calls: openAiToolCalls } : {})
-          },
-          finish_reason:
-            result.response.finishReason ??
-            (openAiToolCalls ? "tool_calls" : "stop")
-        }
-      ],
-      usage: {
-        prompt_tokens: result.response.usage.inputTokens,
-        completion_tokens: result.response.usage.outputTokens,
-        total_tokens:
-          result.response.usage.inputTokens +
-          result.response.usage.outputTokens
-      },
-      altcanvas: result.altcanvas
-    };
+  chatCompletions(body: ChatCompletionBody, headers: IncomingHttpHeaders): Promise<Record<string, unknown>> {
+    return this.completeDialect(chatDialect, body, headers);
   }
 
-  async streamChatCompletions(
-    body: ChatCompletionBody,
-    headers: IncomingHttpHeaders,
-    writeChunk: (ssePayload: string) => void
-  ): Promise<void> {
-    const messages = toProviderMessages(body.messages ?? []);
-    const resolved = resolveVirtualGatewayMode(body.model, body.altcanvas?.mode, headers);
-    const created = Math.floor(Date.now() / 1000);
-    let streamId = `chatcmpl-${randomUUID()}`;
-    let roleSent = false;
-    let emittedText = "";
-    const emitDelta = (
-      model: string,
-      delta: Record<string, unknown>,
-      finishReason: string | null = null,
-      extra?: Record<string, unknown>
-    ) => {
-      writeChunk(
-        `data: ${JSON.stringify({
-          id: streamId,
-          object: "chat.completion.chunk",
-          created,
-          model,
-          choices: [
-            {
-              index: 0,
-              delta,
-              finish_reason: finishReason
-            }
-          ],
-          ...extra
-        })}\n\n`
-      );
-    };
+  streamChatCompletions(body: ChatCompletionBody, headers: IncomingHttpHeaders, writeChunk: (ssePayload: string) => void): Promise<void> {
+    return this.streamDialect(chatDialect, body, headers, writeChunk);
+  }
 
+  responses(body: ResponsesBody, headers: IncomingHttpHeaders): Promise<Record<string, unknown>> {
+    return this.completeDialect(responsesDialect, body, headers);
+  }
+
+  streamResponses(body: ResponsesBody, headers: IncomingHttpHeaders, writeChunk: (ssePayload: string) => void): Promise<void> {
+    return this.streamDialect(responsesDialect, body, headers, writeChunk);
+  }
+
+  anthropicMessages(body: AnthropicMessagesBody, headers: IncomingHttpHeaders): Promise<Record<string, unknown>> {
+    return this.completeDialect(anthropicDialect, body, headers);
+  }
+
+  streamAnthropicMessages(body: AnthropicMessagesBody, headers: IncomingHttpHeaders, writeChunk: (ssePayload: string) => void): Promise<void> {
+    return this.streamDialect(anthropicDialect, body, headers, writeChunk);
+  }
+
+  private async completeDialect<Body extends GatewayBody>(
+    dialect: GatewayDialect<Body>, body: Body, headers: IncomingHttpHeaders
+  ): Promise<Record<string, unknown>> {
+    if (body.stream) throw new Error(`Use the streaming method for stream=true ${dialect.endpoint} gateway requests.`);
+    return dialect.formatResponse(await this.completeGatewayRequest(gatewayRequest(dialect, body, headers)));
+  }
+
+  private async streamDialect<Body extends GatewayBody>(
+    dialect: GatewayDialect<Body>, body: Body, headers: IncomingHttpHeaders, writeChunk: (ssePayload: string) => void
+  ): Promise<void> {
+    let stream: GatewayStream | undefined;
+    let emittedText = "";
+    const open = (id: string, model: string): GatewayStream => {
+      stream ??= dialect.openStream(writeChunk, id, model);
+      return stream;
+    };
     const result = await this.completeGatewayRequest({
-      endpoint: "/v1/chat/completions",
-      requestedModel: body.model,
-      messages,
-      tools: normalizeGatewayTools(body.tools),
-      toolChoice: normalizeGatewayToolChoice(body.tool_choice),
-      maxTokens: body.max_tokens,
-      temperature: body.temperature,
-      responseFormat:
-        body.response_format?.type === "json_object" ? "json" : "text",
-      mode: resolved.mode,
-      headers,
-      maxBudgetUsd: body.altcanvas?.maxBudgetUsd,
-      approved: body.altcanvas?.approved,
+      ...gatewayRequest(dialect, body, headers),
       onProgress: (update) => {
         if (update.phase === "commentary" || !update.text) return;
-        if (!roleSent) {
-          roleSent = true;
-          emitDelta(update.model, { role: "assistant", content: "" });
-        }
-        const deltaText = update.text.startsWith(emittedText)
-          ? update.text.slice(emittedText.length)
-          : update.text;
-        emittedText = update.text.startsWith(emittedText)
-          ? update.text
-          : emittedText + deltaText;
-        if (deltaText) {
-          emitDelta(update.model, { content: deltaText });
-        }
+        const delta = update.text.startsWith(emittedText) ? update.text.slice(emittedText.length) : update.text;
+        emittedText = update.text.startsWith(emittedText) ? update.text : emittedText + delta;
+        const active = open(randomUUID(), update.model);
+        if (delta) active.text(delta);
       }
     });
-
-    streamId = roleSent ? streamId : `chatcmpl-${result.id}`;
-    const finalModel = result.response.model;
-    if (!roleSent) {
-      roleSent = true;
-      emitDelta(finalModel, { role: "assistant", content: "" });
-    }
-    const remaining = result.response.content.startsWith(emittedText)
-      ? result.response.content.slice(emittedText.length)
-      : !emittedText
-        ? result.response.content
-        : "";
-    if (remaining) {
-      emitDelta(finalModel, { content: remaining });
-    }
-    const openAiToolCalls = formatOpenAIToolCalls(
-      result.response.toolCalls,
-      true
-    );
-    if (openAiToolCalls) {
-      emitDelta(finalModel, { tool_calls: openAiToolCalls });
-    }
-    emitDelta(
-      finalModel,
-      {},
-      result.response.finishReason ??
-        (openAiToolCalls ? "tool_calls" : "stop"),
-      {
-        usage: {
-          prompt_tokens: result.response.usage.inputTokens,
-          completion_tokens: result.response.usage.outputTokens,
-          total_tokens:
-            result.response.usage.inputTokens +
-            result.response.usage.outputTokens
-        },
-        altcanvas: result.altcanvas
-      }
-    );
-    writeChunk("data: [DONE]\n\n");
-  }
-
-  async responses(
-    body: ResponsesBody,
-    headers: IncomingHttpHeaders
-  ): Promise<Record<string, unknown>> {
-    if (body.stream) {
-      throw new Error("Use streamResponses for stream=true gateway requests.");
-    }
-    const messages = responsesToMessages(body);
-    const resolved = resolveVirtualGatewayMode(body.model, body.altcanvas?.mode, headers);
-    const result = await this.completeGatewayRequest({
-      endpoint: "/v1/responses",
-      requestedModel: body.model,
-      messages,
-      tools: normalizeGatewayTools(body.tools),
-      toolChoice: normalizeGatewayToolChoice(body.tool_choice),
-      maxTokens: body.max_output_tokens,
-      temperature: body.temperature,
-      responseFormat:
-        body.text?.format?.type === "json_object" ? "json" : "text",
-      mode: resolved.mode,
-      headers,
-      maxBudgetUsd: body.altcanvas?.maxBudgetUsd,
-      approved: body.altcanvas?.approved
-    });
-    return {
-      id: `resp-${result.id}`,
-      object: "response",
-      created_at: Math.floor(Date.now() / 1000),
-      status: "completed",
-      model: result.response.model,
-      output_text: result.response.content,
-      output: buildResponsesOutput(result.response),
-      usage: {
-        input_tokens: result.response.usage.inputTokens,
-        output_tokens: result.response.usage.outputTokens
-      },
-      altcanvas: result.altcanvas
-    };
-  }
-
-  async streamResponses(
-    body: ResponsesBody,
-    headers: IncomingHttpHeaders,
-    writeChunk: (ssePayload: string) => void
-  ): Promise<void> {
-    const messages = responsesToMessages(body);
-    const resolved = resolveVirtualGatewayMode(body.model, body.altcanvas?.mode, headers);
-    const createdAt = Math.floor(Date.now() / 1000);
-    let responseId = `resp-${randomUUID()}`;
-    let createdSent = false;
-    let emittedText = "";
-    const emitEvent = (type: string, payload: Record<string, unknown>) => {
-      writeChunk(`event: ${type}\ndata: ${JSON.stringify({ type, ...payload })}\n\n`);
-    };
-
-    const result = await this.completeGatewayRequest({
-      endpoint: "/v1/responses",
-      requestedModel: body.model,
-      messages,
-      tools: normalizeGatewayTools(body.tools),
-      toolChoice: normalizeGatewayToolChoice(body.tool_choice),
-      maxTokens: body.max_output_tokens,
-      temperature: body.temperature,
-      responseFormat:
-        body.text?.format?.type === "json_object" ? "json" : "text",
-      mode: resolved.mode,
-      headers,
-      maxBudgetUsd: body.altcanvas?.maxBudgetUsd,
-      approved: body.altcanvas?.approved,
-      onProgress: (update) => {
-        if (update.phase === "commentary" || !update.text) return;
-        if (!createdSent) {
-          createdSent = true;
-          emitEvent("response.created", {
-            response: {
-              id: responseId,
-              object: "response",
-              created_at: createdAt,
-              status: "in_progress",
-              model: update.model
-            }
-          });
-        }
-        const deltaText = update.text.startsWith(emittedText)
-          ? update.text.slice(emittedText.length)
-          : update.text;
-        emittedText = update.text.startsWith(emittedText)
-          ? update.text
-          : emittedText + deltaText;
-        if (deltaText) {
-          emitEvent("response.output_text.delta", {
-            response_id: responseId,
-            delta: deltaText
-          });
-        }
-      }
-    });
-
-    responseId = createdSent ? responseId : `resp-${result.id}`;
-    if (!createdSent) {
-      createdSent = true;
-      emitEvent("response.created", {
-        response: {
-          id: responseId,
-          object: "response",
-          created_at: createdAt,
-          status: "in_progress",
-          model: result.response.model
-        }
-      });
-    }
-    const remaining = result.response.content.startsWith(emittedText)
-      ? result.response.content.slice(emittedText.length)
-      : !emittedText
-        ? result.response.content
-        : "";
-    if (remaining) {
-      emitEvent("response.output_text.delta", {
-        response_id: responseId,
-        delta: remaining
-      });
-    }
-    emitEvent("response.completed", {
-      response: {
-        id: responseId,
-        object: "response",
-        created_at: createdAt,
-        status: "completed",
-        model: result.response.model,
-        output_text: result.response.content,
-        output: buildResponsesOutput(result.response),
-        usage: {
-          input_tokens: result.response.usage.inputTokens,
-          output_tokens: result.response.usage.outputTokens
-        },
-        altcanvas: result.altcanvas
-      }
-    });
-    writeChunk("data: [DONE]\n\n");
-  }
-
-  async anthropicMessages(
-    body: AnthropicMessagesBody,
-    headers: IncomingHttpHeaders
-  ): Promise<Record<string, unknown>> {
-    if (body.stream) {
-      throw new Error("Use streamAnthropicMessages for stream=true gateway requests.");
-    }
-    const messages = anthropicToMessages(body);
-    const resolved = resolveVirtualGatewayMode(body.model, body.altcanvas?.mode, headers);
-    const result = await this.completeGatewayRequest({
-      endpoint: "/v1/messages",
-      requestedModel: body.model,
-      messages,
-      tools: normalizeGatewayTools(body.tools),
-      toolChoice: normalizeGatewayToolChoice(body.tool_choice),
-      maxTokens: body.max_tokens,
-      temperature: body.temperature,
-      responseFormat: "text",
-      mode: resolved.mode,
-      headers,
-      maxBudgetUsd: body.altcanvas?.maxBudgetUsd,
-      approved: body.altcanvas?.approved
-    });
-    const toolUseBlocks = (result.response.toolCalls ?? []).map((call) => ({
-      type: "tool_use",
-      id: call.id,
-      name: call.name,
-      input: call.arguments
-    }));
-    const content = [
-      ...(result.response.content || toolUseBlocks.length === 0
-        ? [{ type: "text", text: result.response.content }]
-        : []),
-      ...toolUseBlocks
-    ];
-    return {
-      id: `msg_${result.id}`,
-      type: "message",
-      role: "assistant",
-      model: result.response.model,
-      content,
-      stop_reason: toolUseBlocks.length
-        ? "tool_use"
-        : result.response.finishReason === "length"
-          ? "max_tokens"
-          : "end_turn",
-      stop_sequence: null,
-      usage: {
-        input_tokens: result.response.usage.inputTokens,
-        output_tokens: result.response.usage.outputTokens,
-        cache_read_input_tokens: result.response.usage.cachedInputTokens ?? 0
-      },
-      altcanvas: result.altcanvas
-    };
-  }
-
-  async streamAnthropicMessages(
-    body: AnthropicMessagesBody,
-    headers: IncomingHttpHeaders,
-    writeChunk: (ssePayload: string) => void
-  ): Promise<void> {
-    const messages = anthropicToMessages(body);
-    const resolved = resolveVirtualGatewayMode(body.model, body.altcanvas?.mode, headers);
-    let messageId = `msg_${randomUUID()}`;
-    let started = false;
-    let emittedText = "";
-    const emitEvent = (type: string, payload: Record<string, unknown>) => {
-      writeChunk(`event: ${type}\ndata: ${JSON.stringify({ type, ...payload })}\n\n`);
-    };
-    const ensureStart = (model: string) => {
-      if (started) return;
-      started = true;
-      emitEvent("message_start", {
-        message: {
-          id: messageId,
-          type: "message",
-          role: "assistant",
-          model,
-          content: [],
-          stop_reason: null,
-          stop_sequence: null,
-          usage: {
-            input_tokens: 0,
-            output_tokens: 0
-          }
-        }
-      });
-      emitEvent("content_block_start", {
-        index: 0,
-        content_block: { type: "text", text: "" }
-      });
-    };
-
-    const result = await this.completeGatewayRequest({
-      endpoint: "/v1/messages",
-      requestedModel: body.model,
-      messages,
-      tools: normalizeGatewayTools(body.tools),
-      toolChoice: normalizeGatewayToolChoice(body.tool_choice),
-      maxTokens: body.max_tokens,
-      temperature: body.temperature,
-      responseFormat: "text",
-      mode: resolved.mode,
-      headers,
-      maxBudgetUsd: body.altcanvas?.maxBudgetUsd,
-      approved: body.altcanvas?.approved,
-      onProgress: (update) => {
-        if (update.phase === "commentary" || !update.text) return;
-        ensureStart(update.model);
-        const deltaText = update.text.startsWith(emittedText)
-          ? update.text.slice(emittedText.length)
-          : update.text;
-        emittedText = update.text.startsWith(emittedText)
-          ? update.text
-          : emittedText + deltaText;
-        if (deltaText) {
-          emitEvent("content_block_delta", {
-            index: 0,
-            delta: { type: "text_delta", text: deltaText }
-          });
-        }
-      }
-    });
-
-    messageId = started ? messageId : `msg_${result.id}`;
-    ensureStart(result.response.model);
-    const remaining = result.response.content.startsWith(emittedText)
-      ? result.response.content.slice(emittedText.length)
-      : !emittedText
-        ? result.response.content
-        : "";
-    if (remaining) {
-      emitEvent("content_block_delta", {
-        index: 0,
-        delta: { type: "text_delta", text: remaining }
-      });
-    }
-    emitEvent("content_block_stop", { index: 0 });
-    const toolCalls = result.response.toolCalls ?? [];
-    for (let idx = 0; idx < toolCalls.length; idx += 1) {
-      const call = toolCalls[idx]!;
-      const blockIndex = idx + 1;
-      emitEvent("content_block_start", {
-        index: blockIndex,
-        content_block: {
-          type: "tool_use",
-          id: call.id,
-          name: call.name,
-          input: {}
-        }
-      });
-      emitEvent("content_block_delta", {
-        index: blockIndex,
-        delta: {
-          type: "input_json_delta",
-          partial_json: JSON.stringify(call.arguments)
-        }
-      });
-      emitEvent("content_block_stop", { index: blockIndex });
-    }
-    emitEvent("message_delta", {
-      delta: {
-        stop_reason: toolCalls.length
-          ? "tool_use"
-          : result.response.finishReason === "length"
-            ? "max_tokens"
-            : "end_turn",
-        stop_sequence: null
-      },
-      usage: {
-        input_tokens: result.response.usage.inputTokens,
-        output_tokens: result.response.usage.outputTokens,
-        cache_read_input_tokens: result.response.usage.cachedInputTokens ?? 0
-      },
-      altcanvas: result.altcanvas
-    });
-    emitEvent("message_stop", {});
+    const active = open(result.id, result.response.model);
+    const { content } = result.response;
+    const remaining = content.startsWith(emittedText) ? content.slice(emittedText.length) : emittedText ? "" : content;
+    if (remaining) active.text(remaining);
+    active.finish(result);
   }
 
   async importUsage(
@@ -1086,25 +642,9 @@ export class GatewayService {
     };
   }
 
-  private async completeGatewayRequest(input: {
-    endpoint: string;
-    requestedModel?: string;
-    messages: ProviderMessage[];
-    tools?: ToolDefinition[];
-    toolChoice?: ProviderRequest["toolChoice"];
-    maxTokens?: number;
-    temperature?: number;
-    responseFormat?: "text" | "json";
-    mode?: GatewayMode;
-    headers?: IncomingHttpHeaders;
-    maxBudgetUsd?: number;
-    approved?: boolean;
-    onProgress?: (update: ProviderProgress) => void;
-  }): Promise<{
-    id: string;
-    response: ProviderResponse;
-    altcanvas: Record<string, unknown>;
-  }> {
+  private async completeGatewayRequest(
+    input: GatewayRequest & { onProgress?: (update: ProviderProgress) => void }
+  ): Promise<GatewayResult> {
     const id = randomUUID();
     const headers = input.headers ?? {};
     const resolved = resolveVirtualGatewayMode(
@@ -1894,69 +1434,6 @@ function isShadowVirtualModel(requestedModel: string | undefined): boolean {
   return requestedModel?.trim().toLowerCase() === "orchize/shadow";
 }
 
-function resolveVirtualGatewayMode(
-  requestedModel: string | undefined,
-  explicitMode: GatewayMode | undefined,
-  headers: IncomingHttpHeaders
-): {
-  mode: GatewayMode;
-  requestedModel: string | undefined;
-  virtualModel?: "orchize/auto" | "auto" | "orchize/shadow";
-  isAutoVirtual: boolean;
-  isShadowVirtual: boolean;
-} {
-  const normalized = requestedModel?.trim().toLowerCase();
-  if (normalized === "orchize/auto" || normalized === "auto") {
-    return {
-      mode: "route",
-      requestedModel: undefined,
-      virtualModel: normalized,
-      isAutoVirtual: true,
-      isShadowVirtual: false
-    };
-  }
-  if (normalized === "orchize/shadow") {
-    const mode = gatewayMode(explicitMode, headers);
-    return {
-      mode,
-      requestedModel: undefined,
-      virtualModel: "orchize/shadow",
-      isAutoVirtual: false,
-      isShadowVirtual: mode === "shadow"
-    };
-  }
-  return {
-    mode: gatewayMode(explicitMode, headers),
-    requestedModel,
-    isAutoVirtual: false,
-    isShadowVirtual: false
-  };
-}
-
-function gatewayMode(
-  bodyMode: GatewayMode | undefined,
-  headers: IncomingHttpHeaders
-): GatewayMode {
-  const header = headerValue(headers, "x-altcanvas-mode") as GatewayMode | undefined;
-  if (bodyMode === "route" || bodyMode === "passthrough" || bodyMode === "shadow") {
-    return bodyMode;
-  }
-  if (header === "route" || header === "passthrough" || header === "shadow") {
-    return header;
-  }
-  return "shadow";
-}
-
-function headerValue(
-  headers: IncomingHttpHeaders,
-  key: string
-): string | undefined {
-  const found = Object.entries(headers).find(
-    ([name]) => name.toLowerCase() === key
-  )?.[1];
-  return Array.isArray(found) ? found[0] : found;
-}
-
 function promptFromPreview(input: RoutePreviewRequest): string {
   return (
     input.prompt ??
@@ -2077,316 +1554,6 @@ function handoffChecklist(
   ];
 }
 
-function toProviderMessages(raw: unknown[]): ProviderMessage[] {
-  return raw
-    .filter((message): message is Record<string, unknown> =>
-      Boolean(message && typeof message === "object")
-    )
-    .map((message) => {
-      const role: ProviderMessage["role"] =
-        message.role === "system" || message.role === "developer"
-          ? "system"
-          : message.role === "assistant" || message.role === "tool"
-            ? message.role
-            : "user";
-      const toolCalls =
-        role === "assistant" && Array.isArray(message.tool_calls)
-          ? parseIncomingOpenAIToolCalls(message.tool_calls)
-          : undefined;
-      return {
-        role,
-        content: contentToText(message.content),
-        name: typeof message.name === "string" ? message.name : undefined,
-        toolCallId:
-          typeof message.tool_call_id === "string"
-            ? message.tool_call_id
-            : undefined,
-        ...(toolCalls?.length ? { toolCalls } : {})
-      };
-    });
-}
-
-function responsesToMessages(body: ResponsesBody): ProviderMessage[] {
-  const messages: ProviderMessage[] = [];
-  if (body.instructions) {
-    messages.push({ role: "system", content: body.instructions });
-  }
-  if (Array.isArray(body.input)) {
-    const looksLikeMessageItems = body.input.some(
-      (item) =>
-        Boolean(item && typeof item === "object") &&
-        ("role" in (item as Record<string, unknown>) ||
-          (item as Record<string, unknown>).type === "function_call_output")
-    );
-    if (looksLikeMessageItems) {
-      for (const item of body.input) {
-        if (!item || typeof item !== "object") continue;
-        const record = item as Record<string, unknown>;
-        if (record.type === "function_call_output") {
-          messages.push({
-            role: "tool",
-            toolCallId:
-              typeof record.call_id === "string" ? record.call_id : undefined,
-            content: contentToText(record.output ?? "")
-          });
-          continue;
-        }
-        const role: ProviderMessage["role"] =
-          record.role === "system" || record.role === "developer"
-            ? "system"
-            : record.role === "assistant"
-              ? "assistant"
-              : "user";
-        messages.push({ role, content: contentToText(record.content ?? "") });
-      }
-      return messages;
-    }
-  }
-  messages.push({ role: "user", content: contentToText(body.input ?? "") });
-  return messages;
-}
-
-function anthropicToMessages(body: AnthropicMessagesBody): ProviderMessage[] {
-  const messages: ProviderMessage[] = [];
-  const systemText = contentToText(body.system).trim();
-  if (systemText) {
-    messages.push({ role: "system", content: systemText });
-  }
-  for (const raw of body.messages ?? []) {
-    if (!raw || typeof raw !== "object") continue;
-    const message = raw as Record<string, unknown>;
-    const role: ProviderMessage["role"] =
-      message.role === "assistant"
-        ? "assistant"
-        : message.role === "system"
-          ? "system"
-          : "user";
-    if (typeof message.content === "string") {
-      messages.push({ role, content: message.content });
-      continue;
-    }
-    if (!Array.isArray(message.content)) {
-      messages.push({ role, content: contentToText(message.content) });
-      continue;
-    }
-    if (role === "assistant") {
-      const textParts: string[] = [];
-      const toolCalls: ProviderToolCall[] = [];
-      for (const block of message.content) {
-        if (typeof block === "string") {
-          textParts.push(block);
-          continue;
-        }
-        if (!block || typeof block !== "object") continue;
-        const item = block as Record<string, unknown>;
-        if (item.type === "text" && typeof item.text === "string") {
-          textParts.push(item.text);
-        } else if (item.type === "tool_use" && typeof item.name === "string") {
-          toolCalls.push({
-            id:
-              typeof item.id === "string"
-                ? item.id
-                : `toolu_${toolCalls.length + 1}`,
-            name: item.name,
-            arguments: isPlainObject(item.input) ? item.input : {}
-          });
-        }
-      }
-      messages.push({
-        role: "assistant",
-        content: textParts.join("\n"),
-        ...(toolCalls.length ? { toolCalls } : {})
-      });
-      continue;
-    }
-    const textParts: string[] = [];
-    let emittedToolResult = false;
-    for (const block of message.content) {
-      if (typeof block === "string") {
-        textParts.push(block);
-        continue;
-      }
-      if (!block || typeof block !== "object") continue;
-      const item = block as Record<string, unknown>;
-      if (item.type === "tool_result") {
-        emittedToolResult = true;
-        let resultText = contentToText(item.content);
-        if (item.is_error === true && !/\berror\b/i.test(resultText)) {
-          resultText = `Error: ${resultText}`;
-        }
-        messages.push({
-          role: "tool",
-          toolCallId:
-            typeof item.tool_use_id === "string" ? item.tool_use_id : undefined,
-          content: resultText
-        });
-      } else if (typeof item.text === "string") {
-        textParts.push(item.text);
-      }
-    }
-    if (textParts.length > 0 || !emittedToolResult) {
-      messages.push({ role, content: textParts.join("\n") });
-    }
-  }
-  return messages;
-}
-
-function normalizeGatewayTools(
-  rawTools: unknown[] | undefined
-): ToolDefinition[] | undefined {
-  if (!Array.isArray(rawTools) || rawTools.length === 0) return undefined;
-  const normalized: ToolDefinition[] = [];
-  for (const raw of rawTools) {
-    if (!raw || typeof raw !== "object") continue;
-    const tool = raw as Record<string, unknown>;
-    const fn =
-      tool.type === "function" && isPlainObject(tool.function)
-        ? tool.function
-        : undefined;
-    const rawName =
-      typeof fn?.name === "string"
-        ? fn.name
-        : typeof tool.name === "string"
-          ? tool.name
-          : undefined;
-    if (!rawName?.trim()) continue;
-    const rawDesc =
-      typeof fn?.description === "string"
-        ? fn.description
-        : typeof tool.description === "string"
-          ? tool.description
-          : "";
-    const rawSchema = isPlainObject(fn?.parameters)
-      ? fn.parameters
-      : isPlainObject(tool.input_schema)
-        ? tool.input_schema
-        : isPlainObject(tool.inputSchema)
-          ? tool.inputSchema
-          : isPlainObject(tool.parameters)
-            ? tool.parameters
-            : { type: "object", properties: {} };
-    normalized.push({
-      name: rawName.trim() as ToolDefinition["name"],
-      description: rawDesc,
-      inputSchema: rawSchema,
-      outputSchema: {},
-      sideEffects: ["none"],
-      minimumTrust: "read_only",
-      approvalClass: "never",
-      timeoutMs: 30_000,
-      idempotent: false,
-      controllerOnlyWrite: false,
-      redactOutput: false
-    });
-  }
-  return normalized.length > 0 ? normalized : undefined;
-}
-
-function normalizeGatewayToolChoice(
-  choice: unknown
-): ProviderRequest["toolChoice"] {
-  if (choice === "none") return "none";
-  if (choice === "required" || choice === "any") return "required";
-  if (choice === "auto") return "auto";
-  if (isPlainObject(choice)) {
-    if (choice.type === "none") return "none";
-    if (
-      choice.type === "any" ||
-      choice.type === "tool" ||
-      choice.type === "function" ||
-      choice.type === "required"
-    ) {
-      return "required";
-    }
-    if (choice.type === "auto") return "auto";
-  }
-  return undefined;
-}
-
-function formatOpenAIToolCalls(
-  toolCalls: ProviderToolCall[] | undefined,
-  includeIndex = false
-): Record<string, unknown>[] | undefined {
-  if (!toolCalls?.length) return undefined;
-  return toolCalls.map((call, index) => ({
-    ...(includeIndex ? { index } : {}),
-    id: call.id,
-    type: "function",
-    function: {
-      name: call.name,
-      arguments: call.rawArguments ?? JSON.stringify(call.arguments)
-    }
-  }));
-}
-
-function buildResponsesOutput(response: ProviderResponse): Record<string, unknown>[] {
-  const output: Record<string, unknown>[] = [];
-  if (response.content || !response.toolCalls?.length) {
-    output.push({
-      type: "message",
-      role: "assistant",
-      content: [
-        {
-          type: "output_text",
-          text: response.content
-        }
-      ]
-    });
-  }
-  for (const call of response.toolCalls ?? []) {
-    output.push({
-      type: "function_call",
-      call_id: call.id,
-      name: call.name,
-      arguments: call.rawArguments ?? JSON.stringify(call.arguments)
-    });
-  }
-  return output;
-}
-
-function parseIncomingOpenAIToolCalls(rawCalls: unknown[]): ProviderToolCall[] {
-  const parsed: ProviderToolCall[] = [];
-  for (const rawCall of rawCalls) {
-    if (!isPlainObject(rawCall)) continue;
-    const fn = isPlainObject(rawCall.function) ? rawCall.function : undefined;
-    const name =
-      typeof fn?.name === "string"
-        ? fn.name
-        : typeof rawCall.name === "string"
-          ? rawCall.name
-          : undefined;
-    if (!name) continue;
-    const rawArguments =
-      typeof fn?.arguments === "string"
-        ? fn.arguments
-        : typeof rawCall.arguments === "string"
-          ? rawCall.arguments
-          : undefined;
-    let args: Record<string, unknown> = {};
-    if (isPlainObject(fn?.arguments)) {
-      args = fn.arguments;
-    } else if (isPlainObject(rawCall.arguments)) {
-      args = rawCall.arguments;
-    } else if (rawArguments) {
-      try {
-        const candidate: unknown = JSON.parse(rawArguments);
-        if (isPlainObject(candidate)) args = candidate;
-      } catch {
-        args = {};
-      }
-    }
-    parsed.push({
-      id:
-        typeof rawCall.id === "string"
-          ? rawCall.id
-          : `call_${parsed.length + 1}`,
-      name,
-      arguments: args,
-      ...(rawArguments !== undefined ? { rawArguments } : {})
-    });
-  }
-  return parsed;
-}
 
 function deriveSessionKeys(
   headers: IncomingHttpHeaders,
@@ -2475,24 +1642,6 @@ function buildEmpiricalPriorsFromObservations(
     }
   }
   return computeEmpiricalBucketPriors(records);
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
-}
-
-function contentToText(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) {
-    return value
-      .map((item) =>
-        item && typeof item === "object" && "text" in item
-          ? String((item as { text?: unknown }).text ?? "")
-          : String(item ?? "")
-      )
-      .join("\n");
-  }
-  return value === undefined || value === null ? "" : String(value);
 }
 
 function normalizeUsage(

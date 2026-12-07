@@ -1046,32 +1046,29 @@
     }
   },
   "packages/core/src/gateway/gateway-service.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 9
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
     "complexity": {
-      "count": 10
+      "count": 7
     },
     "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 8
+      "count": 4
     },
     "max-params": {
       "count": 1
     },
     "no-nested-ternary": {
-      "count": 21
+      "count": 7
     }
   },
   "packages/core/src/oss-boundary.test.ts": {
