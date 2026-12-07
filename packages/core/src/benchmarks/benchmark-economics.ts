@@ -6,6 +6,7 @@ import type {
   ModelDescriptor,
   ModelPricing
 } from "@orchize/contracts";
+import { modelBilling } from "../providers/model-billing.js";
 import type { CapacityService } from "../capacity/capacity-service.js";
 import type { ProviderRegistry } from "../providers/provider-registry.js";
 import type { TelemetryStore } from "../telemetry/telemetry-store.js";
@@ -81,7 +82,7 @@ export class BenchmarkEconomicsEstimator {
           selection.baseModelId ?? selection.id,
           selection.provider
         );
-        return selection.provider === "local" || descriptor?.metadata?.local === true;
+        return selection.provider === "local" || (descriptor !== undefined && isLocalModel(descriptor));
       });
 
     for (const charge of charges) {
@@ -283,7 +284,12 @@ function isLocalRoute(
   charge: ModelCharge,
   descriptor: ModelDescriptor | undefined
 ): boolean {
-  return charge.provider === "local" || descriptor?.metadata?.local === true;
+  return charge.provider === "local" || (descriptor !== undefined && isLocalModel(descriptor));
+}
+
+function isLocalModel(descriptor: ModelDescriptor): boolean {
+  const billing = modelBilling(descriptor);
+  return billing.kind === "free" && billing.source === "local";
 }
 
 function isSubscriptionRoute(
@@ -292,8 +298,7 @@ function isSubscriptionRoute(
 ): boolean {
   return (
     charge.costSource === "subscription_included" ||
-    descriptor?.metadata?.billingMode === "subscription" ||
-    descriptor?.metadata?.pricingSemantics === "capacity_opportunity_cost"
+    (descriptor !== undefined && modelBilling(descriptor).kind === "subscription")
   );
 }
 

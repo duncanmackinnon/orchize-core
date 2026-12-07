@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { hasKnownPrice } from "../providers/model-billing.js";
 import { EventEmitter } from "node:events";
 import { projectOutcomeLearningEvidence } from "../evidence/outcome-learning-evidence.js";
 import { projectLearningConsent } from "../evidence/outcome-learning-consent.js";
@@ -17,7 +18,6 @@ import type {
   ExternalActionDecision,
   ExternalActionPreview,
   GoogleResourceRef,
-  ModelDescriptor,
   ModelSelection,
   OutcomeAssessment,
   OutcomeAssessmentRequest,
@@ -3336,7 +3336,7 @@ class RoutedModelExecutor implements OutcomeNodeExecutor {
       selection.baseModelId ?? selection.id,
       selection.provider
     );
-    if (!descriptor || !hasKnownModelPrice(descriptor)) return undefined;
+    if (!descriptor || !hasKnownPrice(descriptor)) return undefined;
     return plan;
   }
 
@@ -3591,16 +3591,6 @@ function hasOnlyHumanReviewRouteRejections(candidate: RouteCandidate): boolean {
     candidate.rejectionReasons.every((reason) => softRejections.has(reason));
 }
 
-function hasKnownModelPrice(model: ModelDescriptor): boolean {
-  if (["local", "codex"].includes(model.provider)) return true;
-  if (model.metadata?.freeVariant === true) return true;
-  return [
-    model.pricing.inputPerMillionUsd,
-    model.pricing.outputPerMillionUsd,
-    model.pricing.cacheReadPerMillionUsd,
-    model.pricing.cacheWritePerMillionUsd
-  ].some((value) => Number.isFinite(value) && Number(value) > 0);
-}
 
 interface ParsedSvgTag {
   name: string;

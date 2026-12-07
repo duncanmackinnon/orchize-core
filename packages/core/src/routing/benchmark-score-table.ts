@@ -16,7 +16,7 @@ import {
   type CapabilityEvidenceService
 } from "../capabilities/capability-evidence-service.js";
 import { capacityScarcityMultiplier } from "../capacity/subscription-reserve.js";
-import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
+import { hasKnownPrice, modelBilling, usesSubscriptionAllowance } from "../providers/model-billing.js";
 
 export interface CapabilityAssessor {
   assessModel(
@@ -124,7 +124,7 @@ export class BenchmarkScoreTable {
         !model.enabled ||
         !model.health.available ||
         !model.capabilities.chat ||
-        !hasKnownMarginalPrice(model)
+        !hasKnownPrice(model)
       ) {
         continue;
       }
@@ -382,10 +382,7 @@ export class BenchmarkScoreTable {
 
       if (totalWeight <= 0 || coveredWeight <= 0) continue;
       const estimatedCash =
-        usesSubscriptionAllowance(record.model) ||
-        record.model.provider === "local" ||
-        record.model.metadata?.local === true ||
-        record.model.metadata?.freeVariant === true
+        usesSubscriptionAllowance(record.model) || modelBilling(record.model).kind === "free"
           ? 0
           : record.representativeCostUsd;
       if (input.maxBudgetUsd !== undefined && estimatedCash > input.maxBudgetUsd) {
@@ -640,24 +637,6 @@ export function effectiveCostBasis(
       ? scarcityMultiplier
       : 1;
   return 0.001 * effortWeight * multiplier;
-}
-
-export function usesSubscriptionAllowance(model: ModelDescriptor): boolean {
-  return isSubscriptionCliProvider(model.provider) &&
-    model.metadata?.billingMode === "subscription" &&
-    model.metadata.pricingSemantics === "capacity_opportunity_cost";
-}
-
-export function hasKnownMarginalPrice(model: ModelDescriptor): boolean {
-  if (model.metadata?.pricingStatus === "unknown") return false;
-  if (model.provider === "local" || model.provider === "mock" || isSubscriptionCliProvider(model.provider)) return true;
-  if (model.metadata?.freeVariant === true) return true;
-  return (
-    Number.isFinite(model.pricing.inputPerMillionUsd) &&
-    Number.isFinite(model.pricing.outputPerMillionUsd) &&
-    model.pricing.inputPerMillionUsd > 0 &&
-    model.pricing.outputPerMillionUsd > 0
-  );
 }
 
 function representativeModelCostUsd(

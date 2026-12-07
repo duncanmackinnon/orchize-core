@@ -1,4 +1,5 @@
 import { applyCapacityRoutePreference } from "../capacity/pace-route-choice.js";
+import { usesSubscriptionAllowance } from "../providers/model-billing.js";
 import { SealedRunnerError } from "../sandbox/errors.js";
 import { DeterministicCanaryVerifier } from "../verifiers/deterministic-canary-verifier.js";
 import { FrustrationRecoveryEngine } from "../outcomes/frustration-recovery.js";
@@ -5486,8 +5487,7 @@ export class RouterRuntime extends EventEmitter {
       const adapter = this.providers?.listProviders().find(provider => provider.id === model.provider);
       // Zero cash is supported only by an adapter that enforces subscription
       // billing; a descriptor or a zero price alone cannot authorize dispatch.
-      return descriptor?.metadata?.billingMode === "subscription" &&
-        descriptor.metadata.pricingSemantics === "capacity_opportunity_cost" &&
+      return descriptor !== undefined && usesSubscriptionAllowance(descriptor) &&
         adapter?.supportsSubscriptionOnlyExecution?.() === true && adapter.isAvailable();
     })) return;
     throw new Error(

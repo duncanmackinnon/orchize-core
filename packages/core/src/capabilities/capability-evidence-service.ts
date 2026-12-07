@@ -16,9 +16,9 @@ import type {
   ModelIdentityMatch,
   ReasoningEffort
 } from "@orchize/contracts";
+import { hasKnownPrice } from "../providers/model-billing.js";
 import { CORE_CAPABILITY_DOMAINS } from "@orchize/contracts";
 import { evaluateCapabilityRoutingAdmission } from "./capability-bundle.js";
-import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
 
 export interface CapabilityEvidenceStore {
   saveCapabilityEvidenceSnapshot(
@@ -664,7 +664,7 @@ export class CapabilityEvidenceService {
         available: model.health.available,
         inputPerMillionUsd: model.pricing.inputPerMillionUsd,
         outputPerMillionUsd: model.pricing.outputPerMillionUsd,
-        pricingKnown: atlasPricingKnown(model),
+        pricingKnown: hasKnownPrice(model),
         measuredRealmCount: measured.length,
         functionalRealmCount: functional.length,
         stateOfArtRealmCount: stateOfArt.length,
@@ -1953,16 +1953,6 @@ function atlasEvidenceStatus(
   return "measured_supporting";
 }
 
-function atlasPricingKnown(model: ModelDescriptor): boolean {
-  if (model.provider === "local" || model.provider === "mock" || isSubscriptionCliProvider(model.provider)) return true;
-  if (model.metadata?.freeVariant === true) return true;
-  return (
-    model.pricing.inputPerMillionUsd > 0 ||
-    model.pricing.outputPerMillionUsd > 0 ||
-    (model.pricing.cacheReadPerMillionUsd ?? 0) > 0 ||
-    (model.pricing.cacheWritePerMillionUsd ?? 0) > 0
-  );
-}
 
 function strongestEvidenceQuality(
   evidence: CapabilityEvidenceReference[]
