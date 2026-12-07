@@ -293,7 +293,7 @@ export function providerForConfiguredModel(
   config: RouterConfig,
   modelId: string
 ): ProviderId | undefined {
-  const entries: Array<[ModelProfileRole, string | undefined]> = [
+  const entries: [ModelProfileRole, string | undefined][] = [
     ["cheap", config.models.cheap],
     ["mid", config.models.mid],
     ["frontier", config.models.frontier],
@@ -388,7 +388,7 @@ export function defaultPanels(config: RouterConfig): FusionPanel[] {
 
 function distinctModelReferences(
   config: RouterConfig,
-  values: Array<[ModelProfileRole, string]>
+  values: [ModelProfileRole, string][]
 ): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
@@ -578,318 +578,76 @@ function descriptorFromReference(
   };
 }
 
+type Effort = NonNullable<ModelDescriptor["supportedReasoningEfforts"]>[number];
+const EFFORTS = {
+  openai: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+  anthropic: ["low", "medium", "high", "xhigh", "max"],
+  gemini: ["minimal", "low", "medium", "high"],
+  kimi: ["low", "high", "max"],
+  grok: ["low", "medium", "high"],
+  deep: ["high", "xhigh"],
+  xhigh: ["xhigh"]
+} as const satisfies Record<string, readonly Effort[]>;
+
+/** [provider, id, display name, context window, max output, efforts, flags: r = reasoning, v = vision] */
+type CatalogRow = readonly [ProviderId, string, string, number, number | undefined, keyof typeof EFFORTS | undefined, string];
+
+const M = 1_000_000;
+const MI = 1_048_576;
+const BUILTIN_CATALOG: readonly CatalogRow[] = [
+  ["openai", "gpt-5.6-sol", "OpenAI GPT-5.6 Sol", 1_050_000, 128_000, "openai", "rv"],
+  ["openai", "gpt-5.6-terra", "OpenAI GPT-5.6 Terra", 1_050_000, 128_000, "openai", "rv"],
+  ["openai", "gpt-5.6-luna", "OpenAI GPT-5.6 Luna", 1_050_000, 128_000, "openai", "rv"],
+  ["openrouter", "openai/gpt-5.6-sol", "OpenRouter · OpenAI GPT-5.6 Sol", 1_050_000, 128_000, "openai", "rv"],
+  ["openrouter", "openai/gpt-5.6-terra", "OpenRouter · OpenAI GPT-5.6 Terra", 1_050_000, 128_000, "openai", "rv"],
+  ["openrouter", "openai/gpt-5.6-luna", "OpenRouter · OpenAI GPT-5.6 Luna", 1_050_000, 128_000, "openai", "rv"],
+  ["openrouter", "moonshotai/kimi-k3", "OpenRouter · Kimi K3", MI, 262_144, "kimi", "rv"],
+  ["openrouter", "x-ai/grok-4.5", "OpenRouter · Grok 4.5", 500_000, 64_000, "grok", "rv"],
+  ["openrouter", "google/gemini-3.6-flash", "OpenRouter · Gemini 3.6 Flash", MI, 65_536, "gemini", "rv"],
+  ["openrouter", "google/gemini-3.1-flash-lite", "OpenRouter · Gemini 3.1 Flash Lite", MI, 64_000, "gemini", "rv"],
+  ["openrouter", "anthropic/claude-fable-5", "OpenRouter · Claude Fable 5", M, 128_000, "anthropic", "rv"],
+  ["google", "gemini-3.6-flash", "Gemini 3.6 Flash", MI, 65_536, "gemini", "rv"],
+  ["google", "gemini-3.1-pro-preview", "Gemini 3.1 Pro Preview", M, 64_000, "gemini", "rv"],
+  ["google", "gemini-3-flash-preview", "Gemini 3 Flash Preview", M, 64_000, "gemini", "rv"],
+  ["google", "gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", M, 64_000, "gemini", "rv"],
+  ["anthropic", "claude-fable-5", "Claude Fable 5", M, 128_000, "anthropic", "rv"],
+  ["anthropic", "claude-opus-4-8", "Claude Opus 4.8", M, 128_000, "anthropic", "rv"],
+  ["anthropic", "claude-sonnet-5", "Claude Sonnet 5", M, 128_000, "anthropic", "rv"],
+  ["openai", "gpt-5.5", "OpenAI GPT-5.5", 400_000, undefined, "xhigh", "rv"],
+  ["openai", "gpt-5.4", "OpenAI GPT-5.4", 400_000, undefined, "xhigh", "rv"],
+  ["openai", "gpt-5.4-mini", "OpenAI GPT-5.4 mini", 400_000, undefined, undefined, "rv"],
+  ["openai", "gpt-5.4-nano", "OpenAI GPT-5.4 nano", 200_000, undefined, undefined, ""],
+  ["openrouter", "openai/gpt-5.5", "OpenRouter · OpenAI GPT-5.5", 400_000, undefined, "xhigh", "rv"],
+  ["openrouter", "openai/gpt-5.5-pro", "OpenRouter · OpenAI GPT-5.5 Pro", 400_000, undefined, undefined, "rv"],
+  ["openrouter", "openai/gpt-5.4-mini", "OpenRouter · GPT-5.4 mini", 400_000, undefined, undefined, "rv"],
+  ["openrouter", "openai/gpt-5.4-nano", "OpenRouter · GPT-5.4 nano", 200_000, undefined, undefined, "v"],
+  ["openrouter", "anthropic/claude-sonnet-5", "OpenRouter · Claude Sonnet 5", M, 128_000, "anthropic", "rv"],
+  ["openrouter", "anthropic/claude-opus-4.8", "OpenRouter · Claude Opus 4.8", M, 128_000, "anthropic", "rv"],
+  ["openrouter", "moonshotai/kimi-k2.7-code", "OpenRouter · Kimi K2.7 Code", 262_000, undefined, undefined, "rv"],
+  ["openrouter", "z-ai/glm-5.2", "OpenRouter · GLM 5.2", MI, 262_144, "deep", "r"],
+  ["openrouter", "deepseek/deepseek-v4-flash", "OpenRouter · DeepSeek V4 Flash", MI, 393_216, "deep", "r"],
+  ["openrouter", "deepseek/deepseek-v4-pro", "OpenRouter · DeepSeek V4 Pro", MI, 384_000, "deep", "r"],
+  ["openrouter", "qwen/qwen3.7-plus", "OpenRouter · Qwen3.7 Plus", M, 131_072, undefined, "r"],
+  ["openrouter", "qwen/qwen3.7-max", "OpenRouter · Qwen3.7 Max", M, 131_072, undefined, "r"],
+  ["openrouter", "google/gemini-2.5-pro", "OpenRouter · Gemini 2.5 Pro", M, undefined, undefined, "rv"],
+  ["openrouter", "google/gemini-2.5-flash", "OpenRouter · Gemini 2.5 Flash", M, undefined, undefined, "rv"],
+  ["google", "gemini-2.5-pro", "Gemini 2.5 Pro", M, undefined, undefined, "rv"],
+  ["google", "gemini-2.5-flash", "Gemini 2.5 Flash", M, undefined, undefined, "rv"],
+  ["anthropic", "claude-sonnet-4-5", "Claude Sonnet 4.5", 200_000, undefined, undefined, "rv"],
+  ["anthropic", "claude-sonnet-4", "Claude Sonnet 4", 200_000, undefined, undefined, "rv"],
+  ["anthropic", "claude-haiku-4-5", "Claude Haiku 4.5", 200_000, 64_000, undefined, "v"]
+];
+
 function builtinModelCatalog(): ModelDescriptor[] {
-  return [
-    descriptor("openai", "gpt-5.6-sol", "OpenAI GPT-5.6 Sol", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_050_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: [
-        "none", "minimal", "low", "medium", "high", "xhigh", "max"
-      ]
-    }),
-    descriptor("openai", "gpt-5.6-terra", "OpenAI GPT-5.6 Terra", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_050_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: [
-        "none", "minimal", "low", "medium", "high", "xhigh", "max"
-      ]
-    }),
-    descriptor("openai", "gpt-5.6-luna", "OpenAI GPT-5.6 Luna", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_050_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: [
-        "none", "minimal", "low", "medium", "high", "xhigh", "max"
-      ]
-    }),
-    descriptor(
-      "openrouter",
-      "openai/gpt-5.6-sol",
-      "OpenRouter · OpenAI GPT-5.6 Sol",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 1_050_000,
-        maxOutputTokens: 128_000,
-        supportedReasoningEfforts: [
-          "none", "minimal", "low", "medium", "high", "xhigh", "max"
-        ]
-      }
-    ),
-    descriptor(
-      "openrouter",
-      "openai/gpt-5.6-terra",
-      "OpenRouter · OpenAI GPT-5.6 Terra",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 1_050_000,
-        maxOutputTokens: 128_000,
-        supportedReasoningEfforts: [
-          "none", "minimal", "low", "medium", "high", "xhigh", "max"
-        ]
-      }
-    ),
-    descriptor(
-      "openrouter",
-      "openai/gpt-5.6-luna",
-      "OpenRouter · OpenAI GPT-5.6 Luna",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 1_050_000,
-        maxOutputTokens: 128_000,
-        supportedReasoningEfforts: [
-          "none", "minimal", "low", "medium", "high", "xhigh", "max"
-        ]
-      }
-    ),
-    descriptor(
-      "openrouter",
-      "moonshotai/kimi-k3",
-      "OpenRouter · Kimi K3",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 1_048_576,
-        maxOutputTokens: 262_144,
-        supportedReasoningEfforts: ["low", "high", "max"]
-      }
-    ),
-    descriptor(
-      "openrouter",
-      "x-ai/grok-4.5",
-      "OpenRouter · Grok 4.5",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 500_000,
-        maxOutputTokens: 64_000,
-        supportedReasoningEfforts: ["low", "medium", "high"]
-      }
-    ),
-    descriptor(
-      "openrouter",
-      "google/gemini-3.6-flash",
-      "OpenRouter · Gemini 3.6 Flash",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 1_048_576,
-        maxOutputTokens: 65_536,
-        supportedReasoningEfforts: ["minimal", "low", "medium", "high"]
-      }
-    ),
-    descriptor(
-      "openrouter",
-      "google/gemini-3.1-flash-lite",
-      "OpenRouter · Gemini 3.1 Flash Lite",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 1_048_576,
-        maxOutputTokens: 64_000,
-        supportedReasoningEfforts: ["minimal", "low", "medium", "high"]
-      }
-    ),
-    descriptor(
-      "openrouter",
-      "anthropic/claude-fable-5",
-      "OpenRouter · Claude Fable 5",
-      {
-        reasoning: true,
-        vision: true,
-        contextWindow: 1_000_000,
-        maxOutputTokens: 128_000,
-        supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]
-      }
-    ),
-    descriptor("google", "gemini-3.6-flash", "Gemini 3.6 Flash", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_048_576,
-      maxOutputTokens: 65_536,
-      supportedReasoningEfforts: ["minimal", "low", "medium", "high"]
-    }),
-    descriptor("google", "gemini-3.1-pro-preview", "Gemini 3.1 Pro Preview", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 64_000,
-      supportedReasoningEfforts: ["minimal", "low", "medium", "high"]
-    }),
-    descriptor("google", "gemini-3-flash-preview", "Gemini 3 Flash Preview", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 64_000,
-      supportedReasoningEfforts: ["minimal", "low", "medium", "high"]
-    }),
-    descriptor("google", "gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 64_000,
-      supportedReasoningEfforts: ["minimal", "low", "medium", "high"]
-    }),
-    descriptor("anthropic", "claude-fable-5", "Claude Fable 5", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]
-    }),
-    descriptor("anthropic", "claude-opus-4-8", "Claude Opus 4.8", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]
-    }),
-    descriptor("anthropic", "claude-sonnet-5", "Claude Sonnet 5", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]
-    }),
-    descriptor("openai", "gpt-5.5", "OpenAI GPT-5.5", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 400_000,
-      supportedReasoningEfforts: ["xhigh"]
-    }),
-    descriptor("openai", "gpt-5.4", "OpenAI GPT-5.4", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 400_000,
-      supportedReasoningEfforts: ["xhigh"]
-    }),
-    descriptor("openai", "gpt-5.4-mini", "OpenAI GPT-5.4 mini", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 400_000
-    }),
-    descriptor("openai", "gpt-5.4-nano", "OpenAI GPT-5.4 nano", {
-      reasoning: false,
-      vision: false,
-      contextWindow: 200_000
-    }),
-    descriptor("openrouter", "openai/gpt-5.5", "OpenRouter · OpenAI GPT-5.5", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 400_000,
-      supportedReasoningEfforts: ["xhigh"]
-    }),
-    descriptor("openrouter", "openai/gpt-5.5-pro", "OpenRouter · OpenAI GPT-5.5 Pro", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 400_000
-    }),
-    descriptor("openrouter", "openai/gpt-5.4-mini", "OpenRouter · GPT-5.4 mini", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 400_000
-    }),
-    descriptor("openrouter", "openai/gpt-5.4-nano", "OpenRouter · GPT-5.4 nano", {
-      reasoning: false,
-      vision: true,
-      contextWindow: 200_000
-    }),
-    descriptor("openrouter", "anthropic/claude-sonnet-5", "OpenRouter · Claude Sonnet 5", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]
-    }),
-    descriptor("openrouter", "anthropic/claude-opus-4.8", "OpenRouter · Claude Opus 4.8", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 128_000,
-      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]
-    }),
-    descriptor("openrouter", "moonshotai/kimi-k2.7-code", "OpenRouter · Kimi K2.7 Code", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 262_000
-    }),
-    descriptor("openrouter", "z-ai/glm-5.2", "OpenRouter · GLM 5.2", {
-      reasoning: true,
-      vision: false,
-      contextWindow: 1_048_576,
-      maxOutputTokens: 262_144,
-      supportedReasoningEfforts: ["high", "xhigh"]
-    }),
-    descriptor("openrouter", "deepseek/deepseek-v4-flash", "OpenRouter · DeepSeek V4 Flash", {
-      reasoning: true,
-      vision: false,
-      contextWindow: 1_048_576,
-      maxOutputTokens: 393_216,
-      supportedReasoningEfforts: ["high", "xhigh"]
-    }),
-    descriptor("openrouter", "deepseek/deepseek-v4-pro", "OpenRouter · DeepSeek V4 Pro", {
-      reasoning: true,
-      vision: false,
-      contextWindow: 1_048_576,
-      maxOutputTokens: 384_000,
-      supportedReasoningEfforts: ["high", "xhigh"]
-    }),
-    descriptor("openrouter", "qwen/qwen3.7-plus", "OpenRouter · Qwen3.7 Plus", {
-      reasoning: true,
-      vision: false,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 131_072
-    }),
-    descriptor("openrouter", "qwen/qwen3.7-max", "OpenRouter · Qwen3.7 Max", {
-      reasoning: true,
-      vision: false,
-      contextWindow: 1_000_000,
-      maxOutputTokens: 131_072
-    }),
-    descriptor("openrouter", "google/gemini-2.5-pro", "OpenRouter · Gemini 2.5 Pro", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000
-    }),
-    descriptor("openrouter", "google/gemini-2.5-flash", "OpenRouter · Gemini 2.5 Flash", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000
-    }),
-    descriptor("google", "gemini-2.5-pro", "Gemini 2.5 Pro", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000
-    }),
-    descriptor("google", "gemini-2.5-flash", "Gemini 2.5 Flash", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 1_000_000
-    }),
-    descriptor("anthropic", "claude-sonnet-4-5", "Claude Sonnet 4.5", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 200_000
-    }),
-    descriptor("anthropic", "claude-sonnet-4", "Claude Sonnet 4", {
-      reasoning: true,
-      vision: true,
-      contextWindow: 200_000
-    }),
-    descriptor("anthropic", "claude-haiku-4-5", "Claude Haiku 4.5", {
-      reasoning: false,
-      vision: true,
-      contextWindow: 200_000,
-      maxOutputTokens: 64_000
+  return BUILTIN_CATALOG.map(([provider, id, displayName, contextWindow, maxOutputTokens, efforts, flags]) =>
+    descriptor(provider, id, displayName, {
+      reasoning: flags.includes("r"),
+      vision: flags.includes("v"),
+      contextWindow,
+      ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+      ...(efforts === undefined ? {} : { supportedReasoningEfforts: [...EFFORTS[efforts]] })
     })
-  ];
+  );
 }
 
 function descriptor(
@@ -901,9 +659,7 @@ function descriptor(
     vision: boolean;
     contextWindow: number;
     maxOutputTokens?: number;
-    pricing?: ModelDescriptor["pricing"];
     supportedReasoningEfforts?: ModelDescriptor["supportedReasoningEfforts"];
-    fim?: boolean;
   }
 ): ModelDescriptor {
   const officialOpenAi =
@@ -919,9 +675,7 @@ function descriptor(
       reasoning: officialOpenAi?.reasoning ?? options.reasoning,
       vision: options.vision,
       embeddings: false,
-      fim:
-        options.fim ??
-        (provider === "openai" || provider === "local" || provider === "mock"),
+      fim: provider === "openai" || provider === "local" || provider === "mock",
       structuredOutput: true
     },
     contextWindow: officialOpenAi?.contextWindow ?? options.contextWindow,
@@ -933,8 +687,7 @@ function descriptor(
     privacyClass: "confidential",
     pricing:
       officialOpenAi?.pricing ??
-      snapshotPricing?.pricing ??
-      options.pricing ?? {
+      snapshotPricing?.pricing ?? {
         inputPerMillionUsd: 0,
         outputPerMillionUsd: 0
       },

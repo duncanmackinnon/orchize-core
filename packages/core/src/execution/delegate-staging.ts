@@ -8,7 +8,7 @@ import { DelegateInvocation } from "./delegate-invocation.js";
 export const BACKEND_DELEGATE_ROLES = ["planner", "researcher", "debugger", "reviewer", "judge", "synthesis"] as const;
 export type BackendDelegateRole = Exclude<AgentRole, "controller">;
 
-export interface DelegateEvidenceReference {
+interface DelegateEvidenceReference {
   artifactId: string;
   sourceSha256: string;
   label: string;
@@ -26,7 +26,7 @@ export interface DelegateRequestManifest {
   requestArtifactId: string;
   requestSha256: string;
   evidence: DelegateEvidenceReference[];
-  reused: Array<{ artifactId: string; sourceSha256: string; invocationId: string }>;
+  reused: { artifactId: string; sourceSha256: string; invocationId: string }[];
 }
 
 export interface StagedDelegateResult {

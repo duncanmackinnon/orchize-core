@@ -17,13 +17,13 @@ type SecretGetter = (name: string) => Promise<string | undefined>;
 
 interface OpenRouterResponse {
   model?: string;
-  choices?: Array<{
+  choices?: {
     message?: {
       content?: string | null;
       tool_calls?: OpenAIToolCall[];
     };
     finish_reason?: string;
-  }>;
+  }[];
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;

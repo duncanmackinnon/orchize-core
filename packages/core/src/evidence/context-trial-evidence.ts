@@ -13,7 +13,6 @@ import { reconcileContextUsage } from "./context-usage-evidence.js";
 type Usage = NonNullable<ReturnType<typeof reconcileContextUsage>>;
 type TokenTotals = Usage["totals"];
 
-const terminal = new Set(["completed", "failed", "cancelled"]);
 const trialEventTypes = new Set([
   "execution.context_scope_approved",
   "context.execution_started",

@@ -21,7 +21,7 @@ export interface FinanceRequestIdentity { workflow: typeof WORKFLOW; requestId: 
 export interface FinanceRequestStatus {
   requestId: string; inputHash: string; outcomeId: string; status: OutcomeRecord["status"];
   nodeStatus: string; cashUsd: number; humanReviewRequired: true; recovered: boolean;
-  artifacts: Array<Pick<ArtifactRef, "id" | "kind" | "mimeType" | "sizeBytes" | "contentHash" | "verificationState">>;
+  artifacts: Pick<ArtifactRef, "id" | "kind" | "mimeType" | "sizeBytes" | "contentHash" | "verificationState">[];
 }
 
 export function financeOutcomeId(requestId: string): string {

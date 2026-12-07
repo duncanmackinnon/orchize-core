@@ -93,7 +93,7 @@ describe("FusionStrategy", () => {
   });
 
   it("reserves future output context and does not count a nonexistent judge twice", async () => {
-    const estimates: Array<{ model: string; reserved: number }> = [];
+    const estimates: { model: string; reserved: number }[] = [];
     const estimate: FusionCostEstimator = (model, _input, context) => {
       estimates.push({ model, reserved: context.reservedInputTokens });
       return 0.25;

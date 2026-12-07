@@ -57,7 +57,7 @@ describe("OpenAIResponsesProvider", () => {
   });
 
   it("retries without temperature and remembers models that reject it", async () => {
-    const sentBodies: Array<Record<string, unknown>> = [];
+    const sentBodies: Record<string, unknown>[] = [];
     let requestCount = 0;
     const provider = new OpenAIResponsesProvider({
       getSecret: async () => "test-key",

@@ -13,7 +13,7 @@ export interface PolicyArmExecutionEvidence {
   bindingCurrent: boolean;
   terminalReceiptsComplete: boolean;
   usageReceiptsComplete: boolean;
-  dispatches: Array<{ runId: string; status: string | null; identityValid: boolean; chargeIds: string[]; usageKnown: boolean }>;
+  dispatches: { runId: string; status: string | null; identityValid: boolean; chargeIds: string[]; usageKnown: boolean }[];
   inputTokens: number | null;
   outputTokens: number | null;
   cachedInputTokens: number | null;
@@ -21,7 +21,7 @@ export interface PolicyArmExecutionEvidence {
   outcomeWallTimeMs: number | null;
   assessment: { id: string; revision: number; status: string; activeReviewMinutes: number; reworkMinutes: number } | null;
   verificationCounts: { passed: number; failed: number; unavailable: number; requires_human: number };
-  artifacts: Array<{ id: string; sha256: string; verificationState: string }>;
+  artifacts: { id: string; sha256: string; verificationState: string }[];
   limitViolations: string[];
   gaps: string[];
 }
@@ -39,7 +39,7 @@ export interface PolicyExecutionEvidence {
   independentlyReviewedPairs: 0;
   promotionEligible: false;
   fullEconomicAccounting: "not_established";
-  cases: Array<{ caseId: string; order: "orchize_first" | "baseline_first"; candidate: PolicyArmExecutionEvidence; baseline: PolicyArmExecutionEvidence }>;
+  cases: { caseId: string; order: "orchize_first" | "baseline_first"; candidate: PolicyArmExecutionEvidence; baseline: PolicyArmExecutionEvidence }[];
 }
 const terminal = new Set(["completed", "failed", "cancelled"]);
 const nonnegative = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -66,7 +66,7 @@ export function collectPolicyExecutionEvidence(telemetry: TelemetryStore, evalua
     const consent = projectLearningConsent(outcome.id, telemetry.listOutcomeEvents(outcome.id));
     base.bindingCurrent = Boolean(consent.enabled && consent.revision === binding.targetConsentRevision && proposal && expected && binding.manifestSha256 === evaluation.manifestSha256 &&
       declaredCase?.originalInputSha256 === binding.requestSha256 && routingPolicyScope(outcome) === proposal.scopeSha256 &&
-      (Object.keys(expected) as Array<keyof typeof expected>).every(field => expected[field] === binding.configuration[field]) &&
+      (Object.keys(expected) as (keyof typeof expected)[]).every(field => expected[field] === binding.configuration[field]) &&
       outcome.graph.revision === binding.targetGraphRevision && outcome.admission?.originalInputSha256 === binding.requestSha256);
     const claims = telemetry.listOutcomeEvents(outcome.id).filter(event => event.type === "learning.evaluation_dispatch_claimed" && event.payload.bindingId === binding.id);
     const input: number[] = [], output: number[] = [], cached: number[] = [], cash: number[] = [];

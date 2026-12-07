@@ -1,9 +1,9 @@
 import type { TaskDomain, TaskType, WorkspaceEnvironmentSignals } from "@orchize/contracts";
 
 export type RoutingCapabilityBucket = "simple_text" | "structured_extraction" | "reasoning_math_sql" | "code_tool_use" | "long_context_synthesis";
-export type ReasoningNeed = "none" | "low" | "medium" | "high";
-export type ExecutionAuthorityRisk = "read_only" | "reversible_write" | "irreversible_external";
-export type StrictOutputContract = "none" | "json_object" | "json_array" | "json_any" | "code" | "sql";
+type ReasoningNeed = "none" | "low" | "medium" | "high";
+type ExecutionAuthorityRisk = "read_only" | "reversible_write" | "irreversible_external";
+type StrictOutputContract = "none" | "json_object" | "json_array" | "json_any" | "code" | "sql";
 
 export interface RoutingContextSignals {
   capabilityBucket: RoutingCapabilityBucket;
@@ -90,7 +90,7 @@ export function mapTaskTypeToCapabilityBucket(taskType?: TaskType): RoutingCapab
 
 export function extractRoutingContextSignals(input: {
   prompt: string;
-  messages?: ReadonlyArray<{ role: string; content: string }>;
+  messages?: readonly { role: string; content: string }[];
   taskType?: TaskType;
   domain?: TaskDomain;
   toolsCount?: number;
@@ -175,7 +175,7 @@ export function extractRoutingContextSignals(input: {
 }
 
 export function computeEmpiricalBucketPriors(
-  records: ReadonlyArray<EmpiricalOutcomeRecord>,
+  records: readonly EmpiricalOutcomeRecord[],
   nowMs: number = Date.now()
 ): Map<string, EmpiricalModelPrior> {
   interface Acc {
@@ -253,7 +253,7 @@ function isNonNegativeTokenCount(value: number | undefined): boolean {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-function estimateConversationTokens(prompt: string, messages?: ReadonlyArray<{ role: string; content: string }>): number {
+function estimateConversationTokens(prompt: string, messages?: readonly { role: string; content: string }[]): number {
   if (!messages?.length) return Math.max(1, Math.ceil(prompt.length / 4));
   const msgChars = messages.reduce((sum, m) => sum + m.content.length, 0);
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
@@ -262,8 +262,8 @@ function estimateConversationTokens(prompt: string, messages?: ReadonlyArray<{ r
 }
 
 function detectPriorTurnFailed(
-  input: { prompt: string; messages?: ReadonlyArray<{ role: string; content: string }>; retryCount?: number; lastVerificationPassed?: boolean },
-  userMessages: ReadonlyArray<{ role: string; content: string }>
+  input: { prompt: string; messages?: readonly { role: string; content: string }[]; retryCount?: number; lastVerificationPassed?: boolean },
+  userMessages: readonly { role: string; content: string }[]
 ): boolean {
   if ((input.retryCount ?? 0) > 0 || input.lastVerificationPassed === false) return true;
   if (input.messages?.some((m) => m.role === "tool" && /\b(?:error|exception|traceback|failed|failing|assertionerror|syntaxerror|typeerror|referenceerror|exit code [1-9]\d*|fatal)\b/i.test(m.content))) return true;

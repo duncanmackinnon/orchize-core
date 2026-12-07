@@ -28,7 +28,7 @@ interface ResponsesOutputItem {
   call_id?: string;
   name?: string;
   arguments?: string;
-  content?: Array<{ type?: string; text?: string }>;
+  content?: { type?: string; text?: string }[];
 }
 
 const OPENAI_MIN_OUTPUT_TOKENS = 16;
@@ -63,7 +63,7 @@ export class OpenAIResponsesProvider implements ModelProvider {
       });
       if (!response.ok) throw new Error("models unavailable");
       const body = (await response.json()) as {
-        data?: Array<{ id: string }>;
+        data?: { id: string }[];
       };
       const ids = body.data?.map((model) => model.id) ?? [];
       return ids.map((id) => descriptor(id));

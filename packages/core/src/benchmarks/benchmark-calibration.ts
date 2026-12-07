@@ -24,6 +24,7 @@ import type { TelemetryStore } from "../telemetry/telemetry-store.js";
 import type { BenchmarkV2Runner } from "./benchmark-v2-runner.js";
 import { capabilityRequirementsForTask } from "../capabilities/capability-taxonomy.js";
 import { proposeComplementaryFusionPanel } from "./complementary-panel-planner.js";
+import { modelBilling } from "../providers/model-billing.js";
 
 const TERMINAL_CAMPAIGN_STATUSES = new Set([
   "completed",
@@ -883,26 +884,17 @@ function weightedPrice(model: ModelDescriptor): number {
   );
 }
 
-function hasKnownCostSemantics(model: ModelDescriptor): boolean {
-  return (
-    weightedPrice(model) > 0 ||
-    model.provider === "local" ||
-    model.metadata?.local === true ||
-    model.metadata?.billingMode === "subscription" ||
-    model.metadata?.pricingSemantics === "capacity_opportunity_cost"
-  );
+/** 0: local (no cash, no allowance), 1: subscription allowance, 2: cash price. */
+function costSemanticsRank(model: ModelDescriptor): 0 | 1 | 2 {
+  const billing = modelBilling(model);
+  if (billing.kind === "free" && billing.source === "local") return 0;
+  return billing.kind === "subscription" ? 1 : 2;
 }
 
-function costSemanticsRank(model: ModelDescriptor): number {
-  if (model.provider === "local" || model.metadata?.local === true) return 0;
-  if (
-    model.metadata?.billingMode === "subscription" ||
-    model.metadata?.pricingSemantics === "capacity_opportunity_cost"
-  ) {
-    return 1;
-  }
-  return 2;
+function hasKnownCostSemantics(model: ModelDescriptor): boolean {
+  return weightedPrice(model) > 0 || costSemanticsRank(model) < 2;
 }
+
 
 function estimatedModelCallCost(model: ModelDescriptor): number {
   return (

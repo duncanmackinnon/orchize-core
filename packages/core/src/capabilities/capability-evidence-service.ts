@@ -16,9 +16,9 @@ import type {
   ModelIdentityMatch,
   ReasoningEffort
 } from "@orchize/contracts";
+import { hasKnownPrice } from "../providers/model-billing.js";
 import { CORE_CAPABILITY_DOMAINS } from "@orchize/contracts";
 import { evaluateCapabilityRoutingAdmission } from "./capability-bundle.js";
-import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
 
 export interface CapabilityEvidenceStore {
   saveCapabilityEvidenceSnapshot(
@@ -149,7 +149,7 @@ export class CapabilityEvidenceService {
   >();
   private reasoningVariantsByIdentity = new Map<
     string,
-    Array<{ effort: ReasoningEffort; ids: string[] }>
+    { effort: ReasoningEffort; ids: string[] }[]
   >();
   private matchingEvidenceCache = new Map<string, WeightedEvidence[]>();
   private assessmentCache = new Map<
@@ -664,7 +664,7 @@ export class CapabilityEvidenceService {
         available: model.health.available,
         inputPerMillionUsd: model.pricing.inputPerMillionUsd,
         outputPerMillionUsd: model.pricing.outputPerMillionUsd,
-        pricingKnown: atlasPricingKnown(model),
+        pricingKnown: hasKnownPrice(model),
         measuredRealmCount: measured.length,
         functionalRealmCount: functional.length,
         stateOfArtRealmCount: stateOfArt.length,
@@ -1342,29 +1342,6 @@ function parseReasoningVariant(
   };
 }
 
-function modelMatchesEvidenceBase(
-  model: Pick<ModelDescriptor, "id" | "provider" | "displayName"> & {
-    metadata?: Record<string, unknown>;
-  },
-  evidenceBaseModelId: string
-): boolean {
-  const evidenceStrict = strictIdentity(evidenceBaseModelId);
-  const evidenceNormalized = normalizedAlias(evidenceBaseModelId);
-  const evidenceFamily = modelFamilySignature(evidenceBaseModelId);
-  return [
-    model.id,
-    `${model.provider}/${model.id}`,
-    `${model.provider}:${model.id}`,
-    model.displayName,
-    ...configuredModelAliases(model)
-  ].some(
-    (alias) =>
-      strictIdentity(alias) === evidenceStrict ||
-      normalizedAlias(alias) === evidenceNormalized ||
-      modelFamilySignature(alias) === evidenceFamily
-  );
-}
-
 function hasExplicitRouteConfiguration(modelId: string): boolean {
   return /:(?:reasoning|settings|tools|steps|scaffold|agent|mode|budget)-/i.test(
     strictIdentity(modelId)
@@ -1976,16 +1953,6 @@ function atlasEvidenceStatus(
   return "measured_supporting";
 }
 
-function atlasPricingKnown(model: ModelDescriptor): boolean {
-  if (model.provider === "local" || model.provider === "mock" || isSubscriptionCliProvider(model.provider)) return true;
-  if (model.metadata?.freeVariant === true) return true;
-  return (
-    model.pricing.inputPerMillionUsd > 0 ||
-    model.pricing.outputPerMillionUsd > 0 ||
-    (model.pricing.cacheReadPerMillionUsd ?? 0) > 0 ||
-    (model.pricing.cacheWritePerMillionUsd ?? 0) > 0
-  );
-}
 
 function strongestEvidenceQuality(
   evidence: CapabilityEvidenceReference[]

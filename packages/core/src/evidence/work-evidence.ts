@@ -78,7 +78,7 @@ export function projectRunEvidence(details: RunDetailsResponse, outcome?: Outcom
 /** A legacy collector is a narrower source than full live run details. */
 export function projectCollectedTrialEvidence(receipt: {
   taskId: string; status: string; outcomeId?: string; promptSha256?: string; admission?: WorkAdmissionReceipt;
-  events?: Array<{ id: string; type: string }>; artifacts?: Array<{ id: string }>;
+  events?: { id: string; type: string }[]; artifacts?: { id: string }[];
 }): WorkEvidenceRecord {
   const candidate = validAdmission(receipt.admission, "run", receipt.taskId);
   const admission = candidate?.originalInputSha256 === receipt.promptSha256 ? candidate : null;

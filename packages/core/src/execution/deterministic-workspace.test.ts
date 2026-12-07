@@ -46,7 +46,7 @@ describe("deterministic workspace fast path", () => {
     await writeFile(path.join(workspace, "src", "sample.ts"), `first\nconst s = '${literal}';\nleft\nRight.*\n  left|right.*  \n`);
     await writeFile(path.join(workspace, "outside.ts"), literal);
     const result = await executeDeterministicWorkspaceRequest({ kind: "exact_literal", literal, directory: "src" }, request(workspace));
-    const matches = result.metadata!.matches as Array<Record<string, unknown>>;
+    const matches = result.metadata!.matches as Record<string, unknown>[];
     assert.equal(matches.length, 1);
     assert.equal(matches[0]!.file, "src/sample.ts");
     assert.equal(matches[0]!.line, 2);

@@ -87,11 +87,11 @@ test("route, effort, provider, approval, and event-hash mismatches fail independ
     outputTokens: 20,
     cachedInputTokens: 0
   }]);
-  const cases: Array<{ name: string; mutate: (details: RunDetailsResponse) => void; pattern: RegExp }> = [
+  const cases: { name: string; mutate: (details: RunDetailsResponse) => void; pattern: RegExp }[] = [
     {
       name: "route variant",
       mutate: details => {
-        (details.steps[0]!.metadata!.route as Array<Record<string, unknown>>)[0]!.id = "gpt-6-sol:reasoning-low";
+        (details.steps[0]!.metadata!.route as Record<string, unknown>[])[0]!.id = "gpt-6-sol:reasoning-low";
       },
       pattern: /model step .* exact fixed Codex variant/i
     },

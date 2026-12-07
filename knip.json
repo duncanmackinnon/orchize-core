@@ -1,0 +1,116 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs"
+      ],
+      "project": [
+        "scripts/**/*.mjs"
+      ]
+    },
+    "packages/core": {
+      "entry": [
+        "src/**/*.test.ts",
+        "src/agent/task-compiler.ts",
+        "src/benchmarks/benchmark-calibration.ts",
+        "src/benchmarks/benchmark-economics.ts",
+        "src/benchmarks/benchmark-runner.ts",
+        "src/benchmarks/benchmark-v2-runner.ts",
+        "src/benchmarks/complementary-panel-planner.ts",
+        "src/benchmarks/productivity-benchmark.ts",
+        "src/benchmarks/sealed-benchmark-command.ts",
+        "src/capabilities/capability-bundle.ts",
+        "src/capabilities/capability-evidence-service.ts",
+        "src/capabilities/capability-taxonomy.ts",
+        "src/capacity/capacity-reset-watcher.ts",
+        "src/capacity/capacity-service.ts",
+        "src/capacity/subscription-limit-error.ts",
+        "src/capacity/subscription-reserve.ts",
+        "src/completion/completion-service.ts",
+        "src/config.ts",
+        "src/context/context-answer-schema.ts",
+        "src/context/context-comparison.ts",
+        "src/context/context-corpus.ts",
+        "src/context/context-decomposition.ts",
+        "src/context/context-execution-journal.ts",
+        "src/context/context-experiment.ts",
+        "src/context/context-planner.ts",
+        "src/context/context-representation-comparison.ts",
+        "src/context/context-trial.ts",
+        "src/context/headroom-compressor.ts",
+        "src/context/lossless-text.ts",
+        "src/context/sealed-context-program.ts",
+        "src/effort/effort-estimator.ts",
+        "src/enterprise/local-services.ts",
+        "src/evidence/context-trial-evidence.ts",
+        "src/evidence/context-usage-evidence.ts",
+        "src/evidence/outcome-learning-consent.ts",
+        "src/evidence/outcome-learning-evidence.ts",
+        "src/evidence/outcome-request-lineage.ts",
+        "src/evidence/paired-pilot-gate.ts",
+        "src/evidence/policy-pair-review.ts",
+        "src/evidence/routing-policy-evaluations.ts",
+        "src/evidence/routing-policy-proposals.ts",
+        "src/evidence/work-evidence.ts",
+        "src/execution/agent-port-allocator.ts",
+        "src/execution/deterministic-workspace.ts",
+        "src/execution/local-arithmetic.ts",
+        "src/execution/managed-environment-state.ts",
+        "src/execution/model-conference-room.ts",
+        "src/execution/step-routing-policy.ts",
+        "src/execution/task-mailbox.ts",
+        "src/gateway/gateway-service.ts",
+        "src/outcomes/context-treasury.ts",
+        "src/outcomes/frustration-recovery.ts",
+        "src/outcomes/local-finance-workflow.ts",
+        "src/outcomes/local-finance.ts",
+        "src/outcomes/outcome-compiler.ts",
+        "src/outcomes/outcome-service.ts",
+        "src/outcomes/sealed-program-executor.ts",
+        "src/outcomes/specialization-hook.ts",
+        "src/outcomes/windows-treasury-key.ts",
+        "src/providers/anthropic-provider.ts",
+        "src/providers/fusion-strategy.ts",
+        "src/providers/google-provider.ts",
+        "src/providers/mock-provider.ts",
+        "src/providers/model-provider.ts",
+        "src/providers/openai-compatible-provider.ts",
+        "src/providers/openai-responses-provider.ts",
+        "src/providers/openrouter-provider.ts",
+        "src/providers/provider-connections.ts",
+        "src/providers/provider-registry.ts",
+        "src/providers/public-progress.ts",
+        "src/providers/registry-provider.ts",
+        "src/routing/benchmark-score-table.ts",
+        "src/routing/router-optimizer.ts",
+        "src/routing/system-one-classifier.ts",
+        "src/routing/token-deflation-planner.ts",
+        "src/runtime/context-runtime.test.ts",
+        "src/runtime/context-trial-runtime.test.ts",
+        "src/runtime/router-runtime.ts",
+        "src/sandbox/errors.ts",
+        "src/sandbox/path-safety.ts",
+        "src/sandbox/process-runner.ts",
+        "src/sandbox/sealed-runner.ts",
+        "src/sandbox/types.ts",
+        "src/skills/community-skill-registry.ts",
+        "src/strategy/model-stratagem.ts",
+        "src/telemetry/telemetry-store.ts",
+        "src/verifiers/deterministic-canary-verifier.ts",
+        "src/workspaces/workspace-service.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/contracts": {
+      "project": [
+        "src/**/*.ts"
+      ]
+    }
+  },
+  "ignoreBinaries": [
+    "taskkill.exe"
+  ]
+}

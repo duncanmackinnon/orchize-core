@@ -82,7 +82,7 @@ describe("lossless context retrieval pages", () => {
   it("returns honest terminal pages for empty, unmatched and out-of-range selections", () => {
     for (const [original, options] of [
       ["", {}], ["some text", { query: "missing" }], ["some text", { startLine: 5 }], ["some text", { offset: 100 }]
-    ] as Array<[string, RetrievalPageOptions]>) {
+    ] as [string, RetrievalPageOptions][]) {
       const page = createRetrievalPage(original, options);
       assert.equal(page.content, "");
       assert.equal(page.nextOffset, null);

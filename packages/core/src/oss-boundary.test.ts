@@ -162,7 +162,7 @@ describe("Open-Core architectural boundary", () => {
           })
         });
         assert.equal(gwRes.status, 200);
-        const gwJson = (await gwRes.json()) as { choices?: Array<{ message?: { content?: string } }> };
+        const gwJson = (await gwRes.json()) as { choices?: { message?: { content?: string } }[] };
         assert.ok(gwJson.choices?.[0]?.message?.content);
 
         // 4. Mounted extension route works behind bearer auth

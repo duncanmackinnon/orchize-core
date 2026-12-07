@@ -259,7 +259,7 @@ describe("BenchmarkScoreTable & anti-overkill right-sized routing", () => {
       timeout: 5_000
     });
     const parsed = JSON.parse(stdout) as {
-      injectSteps?: Array<{ systemMessage?: { systemMessage?: string } }>;
+      injectSteps?: { systemMessage?: { systemMessage?: string } }[];
     };
     const text = parsed.injectSteps?.[0]?.systemMessage?.systemMessage ?? "";
     assert.match(text, /Orchize active in this workspace/);
@@ -376,10 +376,12 @@ function makeModel(
 describe("BenchmarkScoreTable Gate C pricing and no-regex discipline", () => {
   it("enforces pricingStatus unknown rejection, partial pricing rejection, freeVariant opt-in, and zero overallPower regex guesses", async () => {
     const [
-      { BenchmarkScoreTable, hasKnownMarginalPrice },
+      { BenchmarkScoreTable },
+      { hasKnownPrice },
       { CapabilityEvidenceService }
     ] = await Promise.all([
       import("./benchmark-score-table.js"),
+      import("../providers/model-billing.js"),
       import("../capabilities/capability-evidence-service.js")
     ]);
     const now = new Date().toISOString();
@@ -433,11 +435,11 @@ describe("BenchmarkScoreTable Gate C pricing and no-regex discipline", () => {
       pricing: { inputPerMillionUsd: 0, outputPerMillionUsd: 0 }
     };
 
-    assert.equal(hasKnownMarginalPrice(unknownFlagged), false);
-    assert.equal(hasKnownMarginalPrice(partialZero), false);
-    assert.equal(hasKnownMarginalPrice(freeVariant), true);
-    assert.equal(hasKnownMarginalPrice(hypeUnmeasured), true);
-    assert.equal(hasKnownMarginalPrice(subCodex), true);
+    assert.equal(hasKnownPrice(unknownFlagged), false);
+    assert.equal(hasKnownPrice(partialZero), false);
+    assert.equal(hasKnownPrice(freeVariant), true);
+    assert.equal(hasKnownPrice(hypeUnmeasured), true);
+    assert.equal(hasKnownPrice(subCodex), true);
 
     const tableNoEvidence = new BenchmarkScoreTable([unknownFlagged, partialZero, freeVariant, hypeUnmeasured]);
     assert.equal(tableNoEvidence.modelOverallPower("openai:paid-unknown"), undefined);

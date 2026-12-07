@@ -29,14 +29,14 @@ export class GoogleProvider implements ModelProvider {
       );
       if (!response.ok) return [];
       const body = (await response.json()) as {
-        models?: Array<{
+        models?: {
           name?: string;
           displayName?: string;
           description?: string;
           inputTokenLimit?: number;
           outputTokenLimit?: number;
           supportedGenerationMethods?: string[];
-        }>;
+        }[];
       };
       return (body.models ?? [])
         .filter((model) =>
@@ -97,10 +97,10 @@ export class GoogleProvider implements ModelProvider {
       );
     }
     const body = (await response.json()) as {
-      candidates?: Array<{
+      candidates?: {
         content?: { parts?: GooglePart[] };
         finishReason?: string;
-      }>;
+      }[];
       usageMetadata?: {
         promptTokenCount?: number;
         candidatesTokenCount?: number;

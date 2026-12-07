@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 export type FrustrationComplaintReason =
   | "wrong_result"
@@ -172,7 +172,7 @@ export class FrustrationRecoveryEngine {
    * Resolves the latest active recovery adjustment for a task, continuation chain, or outcome.
    */
   getActiveAdjustment(scope: {
-    taskIds?: Array<string | undefined>;
+    taskIds?: (string | undefined)[];
     outcomeId?: string;
   }): {
     report: FrustrationReport;

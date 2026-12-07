@@ -517,10 +517,10 @@ const KEYWORD_REALMS: KeywordRealm[] = [
   }
 ];
 
-const PROGRAMMING_LANGUAGES: Array<{
+const PROGRAMMING_LANGUAGES: {
   id: string;
   pattern: RegExp;
-}> = [
+}[] = [
   { id: "perl", pattern: /\bperl\b|\.pl\b/i },
   { id: "python", pattern: /\bpython\b|\.py\b/i },
   { id: "typescript", pattern: /\btypescript\b|\.tsx?\b/i },
@@ -543,10 +543,10 @@ const PROGRAMMING_LANGUAGES: Array<{
   { id: "haskell", pattern: /\bhaskell\b|\.hs\b/i }
 ];
 
-const SAAS_APPLICATIONS: Array<{
+const SAAS_APPLICATIONS: {
   id: string;
   pattern: RegExp;
-}> = [
+}[] = [
   { id: "gmail", pattern: /\bgmail\b/i },
   { id: "google-sheets", pattern: /\bgoogle sheets?\b/i },
   { id: "google-calendar", pattern: /\bgoogle calendar\b/i },

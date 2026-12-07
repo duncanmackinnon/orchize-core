@@ -14,7 +14,7 @@ import { compressLosslessText, decompressLosslessText } from "./lossless-text.js
  * equivalent data. Prose outside fences (instructions, questions, amounts) is
  * never changed, and no retrieval tool is needed because nothing is dropped.
  */
-export const CHAT_CONTEXT_VERSION = "orchize.chat-context.v1";
+const CHAT_CONTEXT_VERSION = "orchize.chat-context.v1";
 
 const MIN_BLOCK_CHARACTERS = 400;
 const MAX_MESSAGE_CHARACTERS = 2 * 1024 * 1024;

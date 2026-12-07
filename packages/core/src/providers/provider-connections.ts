@@ -438,11 +438,9 @@ export class ProviderConnectionService {
         }
       ];
       let response: Awaited<ReturnType<ProviderRegistry["complete"]>> | undefined;
-      let model = candidates[0];
       let lastError: unknown;
       const candidateLimit = id === "openrouter" ? 5 : 3;
       for (const candidate of candidates.slice(0, candidateLimit)) {
-        model = candidate;
         try {
           response = await this.providers.complete(id, {
             model: candidate,

@@ -19,13 +19,13 @@ type BaseUrlValue = string | (() => string | undefined);
 
 interface OpenAICompatibleResponseBody {
   model?: string;
-  choices?: Array<{
+  choices?: {
     message?: {
       content?: string | null;
       tool_calls?: OpenAIToolCall[];
     };
     finish_reason?: string | null;
-  }>;
+  }[];
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
@@ -87,7 +87,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
       });
       if (!response.ok) throw new Error("models unavailable");
       const body = (await response.json()) as {
-        data?: Array<{ id: string; owned_by?: string }>;
+        data?: { id: string; owned_by?: string }[];
       };
       return (body.data ?? []).map((model) => this.descriptor(model.id));
     } catch {
@@ -345,18 +345,18 @@ export function parseOpenAIEventStream(
     if (!serialized || serialized === "[DONE]") continue;
     let chunk: {
       model?: string;
-      choices?: Array<{
+      choices?: {
         delta?: {
           content?: string | null;
-          tool_calls?: Array<{
+          tool_calls?: {
             index?: number;
             id?: string;
             type?: string;
             function?: { name?: string; arguments?: string };
-          }>;
+          }[];
         };
         finish_reason?: string | null;
-      }>;
+      }[];
       usage?: OpenAICompatibleResponseBody["usage"];
     };
     try {

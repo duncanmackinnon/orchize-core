@@ -253,9 +253,9 @@ function asObject(value: unknown): Record<string, unknown> {
 }
 
 function coalesceContentMessages(
-  messages: Array<{ role: string; content: unknown[] }>
-): Array<{ role: string; content: unknown[] }> {
-  const result: Array<{ role: string; content: unknown[] }> = [];
+  messages: { role: string; content: unknown[] }[]
+): { role: string; content: unknown[] }[] {
+  const result: { role: string; content: unknown[] }[] = [];
   for (const message of messages) {
     const previous = result.at(-1);
     if (previous?.role === message.role) {
@@ -271,9 +271,9 @@ function coalesceContentMessages(
 }
 
 function coalescePartMessages(
-  messages: Array<{ role: string; parts: unknown[] }>
-): Array<{ role: string; parts: unknown[] }> {
-  const result: Array<{ role: string; parts: unknown[] }> = [];
+  messages: { role: string; parts: unknown[] }[]
+): { role: string; parts: unknown[] }[] {
+  const result: { role: string; parts: unknown[] }[] = [];
   for (const message of messages) {
     const previous = result.at(-1);
     if (previous?.role === message.role) {

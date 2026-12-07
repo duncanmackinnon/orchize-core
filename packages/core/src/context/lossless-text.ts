@@ -13,7 +13,7 @@ interface Envelope {
   originalCharacters: number;
   originalUtf16Sha256: string;
   templates: string[][];
-  records: Array<string | [number, ...string[]]>;
+  records: (string | [number, ...string[]])[];
 }
 
 const digest = (text: string) => createHash("sha256").update(text, "utf16le").digest("hex");

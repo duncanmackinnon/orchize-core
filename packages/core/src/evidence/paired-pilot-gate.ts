@@ -33,13 +33,11 @@ export interface PairedPilotProtocol {
     routeId: string;
     frozenStrategyVersion: string;
   };
-  pairingFields: Array<
-    | "outcomeContractHash"
+  pairingFields: (| "outcomeContractHash"
     | "inputSetHash"
     | "connectorsHash"
     | "permissionsHash"
-    | "verifierPlanHash"
-  >;
+    | "verifierPlanHash")[];
   randomization: {
     method: "sha256_case_order";
     seed: string;
@@ -992,7 +990,7 @@ function round(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
-const CONDITION_FIELDS: Array<keyof PairedPilotConditions> = [
+const CONDITION_FIELDS: (keyof PairedPilotConditions)[] = [
   "outcomeContractHash",
   "inputSetHash",
   "connectorsHash",
@@ -1093,7 +1091,7 @@ export function evaluateThreeArmPairedComparison(
 
   const summarize = (
     arm: ThreeArmPairedArmId,
-    runs: Array<Omit<PairedPilotRunObservation, "arm">>
+    runs: Omit<PairedPilotRunObservation, "arm">[]
   ): ThreeArmArmSummary => {
     const count = runs.length;
     const acceptedCount = runs.filter((r) => r.accepted && r.verificationPassed).length;
@@ -1141,7 +1139,7 @@ export function evaluateThreeArmPairedComparison(
   const deltaAgainst = (
     comparator: "baseline_strong" | "baseline_cheap",
     compSummary: ThreeArmArmSummary,
-    compRuns: Array<Omit<PairedPilotRunObservation, "arm">>
+    compRuns: Omit<PairedPilotRunObservation, "arm">[]
   ): ThreeArmPairwiseDelta => {
     const ratio =
       orchizeAdaptive.verifiedWorkPerDollar === compSummary.verifiedWorkPerDollar

@@ -1329,11 +1329,11 @@ export class TelemetryStore {
     return row ? (JSON.parse(String(row.payload)) as ExternalActionPreview) : undefined;
   }
 
-  listExternalActionPreviews(outcomeId: string): Array<{
+  listExternalActionPreviews(outcomeId: string): {
     preview: ExternalActionPreview;
     status: "pending" | "approved" | "rejected" | "expired";
     decision?: ExternalActionDecision;
-  }> {
+  }[] {
     return this.all(
       `SELECT payload, status, decision_payload FROM external_action_previews
        WHERE outcome_id = ? ORDER BY created_at`,
@@ -1440,7 +1440,7 @@ export class TelemetryStore {
   }
 
   /** Minimal event index; policies remain attached to their original outcome ledger. */
-  listRoutingPolicyProposalEvents(): Array<{ outcomeId: string; payload: Record<string, unknown> }> {
+  listRoutingPolicyProposalEvents(): { outcomeId: string; payload: Record<string, unknown> }[] {
     return this.all(`SELECT outcome_id, payload FROM outcome_events WHERE type = ? ORDER BY timestamp, id`,
       ["learning.policy_proposed"]).map(row => ({ outcomeId: String(row.outcome_id), payload: JSON.parse(String(row.payload)) }));
   }
@@ -1452,7 +1452,7 @@ export class TelemetryStore {
   }
 
   /** Bounded graph metadata; repeated task-spec strings are deduplicated by SQLite. */
-  listOutcomeRequestInputs(outcomeId: string): { revisionCount: number; inputs: Array<{ revision: number; prompt: string | null }> } {
+  listOutcomeRequestInputs(outcomeId: string): { revisionCount: number; inputs: { revision: number; prompt: string | null }[] } {
     const count = this.get("SELECT count(*) AS count FROM outcome_graph_revisions WHERE outcome_id = ?", [outcomeId]);
     const rows = this.all(`WITH revisions AS (SELECT revision, payload FROM outcome_graph_revisions WHERE outcome_id = ? ORDER BY revision LIMIT 100)
       SELECT DISTINCT r.revision, n.value AS node
@@ -1478,7 +1478,7 @@ export class TelemetryStore {
     return hashes;
   }
 
-  listEvaluationArmBindings(sourceOutcomeId: string, evaluationId: string): Array<{ targetOutcomeId: string; payload: Record<string, unknown> }> {
+  listEvaluationArmBindings(sourceOutcomeId: string, evaluationId: string): { targetOutcomeId: string; payload: Record<string, unknown> }[] {
     return this.all(`SELECT outcome_id, payload FROM outcome_events WHERE type = 'learning.evaluation_arm_bound'
       AND json_extract(payload, '$.sourceOutcomeId') = ? AND json_extract(payload, '$.evaluationId') = ? ORDER BY timestamp, id`,
       [sourceOutcomeId, evaluationId]).map(row => ({ targetOutcomeId: String(row.outcome_id), payload: JSON.parse(String(row.payload)) }));

@@ -161,7 +161,7 @@ describe("resolveContextRanges", () => {
 function validPayload(): {
   version: number;
   instructions: string;
-  sources: Array<{ id: string; content: string }>;
+  sources: { id: string; content: string }[];
 } {
   return {
     version: 1,

@@ -19,7 +19,7 @@ export interface ContextOptimizerOptions {
   losslessTextOnly?: boolean;
 }
 
-export interface ContextRetrievalSegment {
+interface ContextRetrievalSegment {
   ticket: string;
   messageIndex: number;
   role: ProviderMessage["role"];

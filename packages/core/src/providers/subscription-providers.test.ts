@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ModelDescriptor } from "@orchize/contracts";
 import { isSubscriptionCliProvider, SUBSCRIPTION_CLI_PROVIDER_IDS } from "./subscription-providers.js";
-import { hasKnownMarginalPrice, usesSubscriptionAllowance } from "../routing/benchmark-score-table.js";
+import { hasKnownPrice, usesSubscriptionAllowance } from "./model-billing.js";
 import { parseModelReference, PROVIDER_IDS } from "../config.js";
 
 function model(provider: string, metadata: Record<string, unknown>): ModelDescriptor {
@@ -31,7 +31,7 @@ describe("subscription CLI providers", () => {
     assert.equal(usesSubscriptionAllowance(model("claude", {})), false);
     // The metered Anthropic API is never a subscription allowance, whatever it claims.
     assert.equal(usesSubscriptionAllowance(model("anthropic", subscription)), false);
-    assert.equal(hasKnownMarginalPrice(model("claude", subscription)), true);
+    assert.equal(hasKnownPrice(model("claude", subscription)), true);
   });
 
   it("parses claude: model references", () => {

@@ -2,6 +2,7 @@ import type {
   FusionPanel, ModelDescriptor, ProviderRequest, ProviderResponse,
   ProviderResponseComponent, ProviderUsage
 } from "@orchize/contracts";
+import { modelBilling } from "./model-billing.js";
 import { parseModelReference } from "../config.js";
 import type { ModelProvider } from "./model-provider.js";
 
@@ -126,9 +127,9 @@ export class FusionStrategy {
       // Explicit zero-cash descriptors establish that cost without guessing for APIs.
       if (response.usage.totalCostUsd === 0 &&
           (response.usage.costSource === "unknown" || response.usage.costSource === undefined) &&
-          (descriptor?.provider === "local" || descriptor?.provider === "mock" || descriptor?.metadata?.billingMode === "subscription")) {
+          descriptor !== undefined && modelBilling(descriptor).kind !== "metered") {
         response = { ...response, usage: { ...response.usage,
-          costSource: descriptor.metadata?.billingMode === "subscription" ? "subscription_included" : "catalog_estimate" } };
+          costSource: modelBilling(descriptor).kind === "subscription" ? "subscription_included" : "catalog_estimate" } };
       }
       const order = call.role === "advisor" ? advisors.indexOf(call)
         : panel.models.length + (call.role === "synthesis" ? 1 : 0);
@@ -207,7 +208,7 @@ function descriptorFor(models: ModelDescriptor[], model: string, providerId: str
 
 function catalogEstimate(model: ModelDescriptor | undefined, request: Request, context: FusionEstimateContext): number | undefined {
   if (!model) return undefined;
-  if (model.provider === "local" || model.provider === "mock" || model.metadata?.billingMode === "subscription") return 0;
+  if (modelBilling(model).kind !== "metered") return 0;
   const { inputPerMillionUsd: input, outputPerMillionUsd: output } = model.pricing;
   if (![input, output].every((price) => Number.isFinite(price) && price >= 0) || input + output <= 0) return undefined;
   // Conservative byte-based input estimate; cache savings are not assumed.

@@ -56,7 +56,7 @@ describe("ContextComparisonExecutor", () => {
       assert.equal(requests[0]!.maxTokens, 12_000);
       assert.equal(messageText(requests[0]!.messages[1]!), instructions);
       const payload = messageJson(requests[0]!.messages[2]!);
-      assert.deepEqual((payload.untrustedSources as Array<{ content: string }>).map(value => value.content),
+      assert.deepEqual((payload.untrustedSources as { content: string }[]).map(value => value.content),
         ["alpha😀omega", "final exact fact"]);
     } finally {
       journal.close();
@@ -81,9 +81,9 @@ describe("ContextComparisonExecutor", () => {
         })
       ).execute();
       assert.equal(result.modelCalls, 1);
-      const selected = observed!.selectedSections as Array<{
+      const selected = observed!.selectedSections as {
         sourceId: string; start: number; end: number; content: string; sha256: string; score: number; rank: number
-      }>;
+      }[];
       assert.ok(selected.some(section => section.content.includes(target) && section.score > 0));
       assert.ok(selected.length <= CONTEXT_COMPARISON_MANIFEST.arms["deterministic-retrieval"].maxSections);
       assert.ok((observed!.excludedRanges as unknown[]).length > 0);
@@ -116,15 +116,15 @@ describe("ContextComparisonExecutor", () => {
           requests.push(request);
           const payload = messageJson(request.messages[2]!);
           if (request.key.endsWith(":synthesis")) {
-            const receipt = (payload.partitionReceipts as Array<{
-              answer: { citations: Array<{ sourceId: string; start: number; end: number; quote: string }> }
-            }>)[0]!;
+            const receipt = (payload.partitionReceipts as {
+              answer: { citations: { sourceId: string; start: number; end: number; quote: string }[] }
+            }[])[0]!;
             const citation = receipt.answer.citations[0]!;
             return JSON.stringify({ type: "final", answer: "synthesis", citations: [citation] });
           }
-          const offered = payload.untrustedSources as Array<{
+          const offered = payload.untrustedSources as {
             sourceId: string; start: number; end: number; content: string
-          }>;
+          }[];
           const first = offered[0]!;
           const width = first.content.codePointAt(0)! > 0xffff ? 2 : 1;
           return final("partial", first.sourceId, first.start, first.start + width,
@@ -137,7 +137,7 @@ describe("ContextComparisonExecutor", () => {
       assert.deepEqual(requests.map(request => request.callIndex), [1, 2, 3, 4, 5, 6]);
       assert.ok(requests.every(request => messageText(request.messages[1]!) === instructions));
       const ranges = requests.slice(0, 5).flatMap(request =>
-        messageJson(request.messages[2]!).offeredRanges as Array<{ sourceId: string; start: number; end: number }>
+        messageJson(request.messages[2]!).offeredRanges as { sourceId: string; start: number; end: number }[]
       );
       for (const source of submission.sources) {
         const own = ranges.filter(range => range.sourceId === source.id)
@@ -255,7 +255,7 @@ function options(
 
 function submissionFor(
   instructions: string,
-  sources: Array<{ id: string; content: string }>
+  sources: { id: string; content: string }[]
 ): ContextSubmission {
   return parseContextSubmission(`\`\`\`orchize-context-v1\n${JSON.stringify({
     version: 1,

@@ -1,4 +1,5 @@
 import { applyCapacityRoutePreference } from "../capacity/pace-route-choice.js";
+import { usesSubscriptionAllowance } from "../providers/model-billing.js";
 import { SealedRunnerError } from "../sandbox/errors.js";
 import { DeterministicCanaryVerifier } from "../verifiers/deterministic-canary-verifier.js";
 import { FrustrationRecoveryEngine } from "../outcomes/frustration-recovery.js";
@@ -19,7 +20,6 @@ import type {
   ApprovalGrant,
   ApprovalRequest,
   ApprovalScope,
-  CapacityRouteAdvice,
   ContextTrial,
   EnvironmentKind,
   FusionPanel,
@@ -2500,7 +2500,7 @@ export class RouterRuntime extends EventEmitter {
         }
       };
       if (experiment) {
-        const results: Array<Record<string, unknown>> = [];
+        const results: Record<string, unknown>[] = [];
         for (const arm of contextExperimentArms(experiment)) {
           signal.throwIfAborted();
           this.assertWithinLimits(task, startedAt);
@@ -3726,12 +3726,12 @@ export class RouterRuntime extends EventEmitter {
     task: AgentTask,
     batch: ToolActionBatch
   ): Promise<void> {
-    const candidates: Array<{
+    const candidates: {
       request: ToolRequest;
       reason: string;
       fingerprint: string;
       scopeOptions: ApprovalScope[];
-    }> = [];
+    }[] = [];
     for (const action of batch.actions) {
       const definition = this.tools.get(action.tool);
       this.assertWorkspaceToolScope(task, action.tool);
@@ -5487,8 +5487,7 @@ export class RouterRuntime extends EventEmitter {
       const adapter = this.providers?.listProviders().find(provider => provider.id === model.provider);
       // Zero cash is supported only by an adapter that enforces subscription
       // billing; a descriptor or a zero price alone cannot authorize dispatch.
-      return descriptor?.metadata?.billingMode === "subscription" &&
-        descriptor.metadata.pricingSemantics === "capacity_opportunity_cost" &&
+      return descriptor !== undefined && usesSubscriptionAllowance(descriptor) &&
         adapter?.supportsSubscriptionOnlyExecution?.() === true && adapter.isAvailable();
     })) return;
     throw new Error(
@@ -6405,11 +6404,11 @@ export class RouterRuntime extends EventEmitter {
       ? this.telemetry.getRun?.(parentRunId) ?? this.tasks.get(parentRunId)
       : undefined;
 
-    let messages: Array<{ role: string; content: string }> | undefined;
+    let messages: { role: string; content: string }[] | undefined;
     let warmModelKeys: string[] | undefined;
 
     if (parentRunId) {
-      const chain: Array<{ role: string; content: string }> = [];
+      const chain: { role: string; content: string }[] = [];
       const visited = new Set<string>();
       const ancestors: AgentTask[] = [];
       let cursorId: string | undefined = parentRunId;

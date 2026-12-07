@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { hasKnownPrice } from "../providers/model-billing.js";
 import { EventEmitter } from "node:events";
 import { projectOutcomeLearningEvidence } from "../evidence/outcome-learning-evidence.js";
 import { projectLearningConsent } from "../evidence/outcome-learning-consent.js";
@@ -17,7 +18,6 @@ import type {
   ExternalActionDecision,
   ExternalActionPreview,
   GoogleResourceRef,
-  ModelDescriptor,
   ModelSelection,
   OutcomeAssessment,
   OutcomeAssessmentRequest,
@@ -53,7 +53,8 @@ import type {
 } from "../capacity/capacity-service.js";
 import { RouterOptimizer } from "../routing/router-optimizer.js";
 import { EffortEstimator, workspaceEnvironmentSignals } from "../effort/effort-estimator.js";
-import { ContextTreasury, TreasuryUnavailableError } from "./context-treasury.js";
+import type { ContextTreasury} from "./context-treasury.js";
+import { TreasuryUnavailableError } from "./context-treasury.js";
 import { validateWorkGraph } from "./graph-validator.js";
 import { OutcomeCompiler } from "./outcome-compiler.js";
 import { LocalFinanceExecutor } from "./local-finance.js";
@@ -93,12 +94,12 @@ export interface ExecutorArtifactOutput {
 
 export interface NodeExecutionResult {
   artifacts: ExecutorArtifactOutput[];
-  verifications: Array<{
+  verifications: {
     verifierId: string;
     status: VerificationResult["status"];
     summary: string;
     evidenceArtifactIds?: string[];
-  }>;
+  }[];
   cashUsd: number;
   humanMinutes: number;
   /** Durable model run used to account capacity and update acceptance later. */
@@ -516,7 +517,7 @@ export class OutcomeService extends EventEmitter {
     return inputs[0];
   }
 
-  private followupArtifacts(outcome: OutcomeRecord, refs: Array<{ id: string; contentHash: string }>): ArtifactRef[] {
+  private followupArtifacts(outcome: OutcomeRecord, refs: { id: string; contentHash: string }[]): ArtifactRef[] {
     if (!Array.isArray(refs) || refs.length > 8 || new Set(refs.map(ref => ref?.id)).size !== refs.length) throw new Error("Follow-up output selection is invalid.");
     const artifacts = this.telemetry.listOutcomeArtifacts(outcome.id);
     let bytes = 0;
@@ -533,7 +534,7 @@ export class OutcomeService extends EventEmitter {
   }
 
   private nodeContextArtifacts(outcome: OutcomeRecord, node: WorkNode): ArtifactRef[] {
-    const context = node.executorConfig?.followupContext as { version: number; artifacts: Array<{ id: string; contentHash: string }> } | undefined;
+    const context = node.executorConfig?.followupContext as { version: number; artifacts: { id: string; contentHash: string }[] } | undefined;
     if (!context) return [];
     if (context.version !== 1) throw new Error("Unknown follow-up context version.");
     return this.followupArtifacts(outcome, context.artifacts);
@@ -2031,8 +2032,8 @@ export class OutcomeService extends EventEmitter {
   private async candidates(
     context: Omit<OutcomeNodeExecutionContext, "signal" | "requestExternalApproval">,
     cache?: ArtifactRef
-  ): Promise<Array<{ executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }>> {
-    const candidates: Array<{ executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }> = [];
+  ): Promise<{ executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }[]> {
+    const candidates: { executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }[] = [];
     const evaluationArm = this.learningEvaluations.boundArm(context.outcome);
     if (cache && !evaluationArm) {
       candidates.push({
@@ -3335,7 +3336,7 @@ class RoutedModelExecutor implements OutcomeNodeExecutor {
       selection.baseModelId ?? selection.id,
       selection.provider
     );
-    if (!descriptor || !hasKnownModelPrice(descriptor)) return undefined;
+    if (!descriptor || !hasKnownPrice(descriptor)) return undefined;
     return plan;
   }
 
@@ -3413,13 +3414,13 @@ export class GmailComposeExecutor implements OutcomeNodeExecutor {
       (artifact): artifact is ArtifactRef & { googleResource: GoogleResourceRef } =>
         Boolean(artifact.googleResource?.webViewLink)
     );
-    let verifiedLinks: Array<{
+    const verifiedLinks: {
       resourceId: string;
       url: string;
       resourceHash: string;
       verifiedAt: string;
       name: string;
-    }> = [];
+    }[] = [];
     if (linkedArtifacts.length) {
       if (!this.verifyDriveLink) {
         throw new Error("Gmail compose handoff cannot include Drive links until the content connection is ready for re-verification.");
@@ -3511,8 +3512,8 @@ function requireRequest(input: OutcomeCreateRequest): OutcomePreviewRequest {
 }
 
 function paretoFrontier(
-  candidates: Array<{ executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }>
-): Array<{ executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }> {
+  candidates: { executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }[]
+): { executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }[] {
   return candidates.filter((candidate, index) =>
     !candidates.some((other, otherIndex) => {
       if (index === otherIndex) return false;
@@ -3536,7 +3537,7 @@ function paretoFrontier(
 }
 
 function selectCandidate(
-  candidates: Array<{ executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }>,
+  candidates: { executor: OutcomeNodeExecutor; estimate: ExecutorEstimate }[],
   priorities: OutcomeObjectiveDimension[]
 ): { executor: OutcomeNodeExecutor; estimate: ExecutorEstimate } {
   return [...candidates].sort((left, right) => {
@@ -3590,16 +3591,6 @@ function hasOnlyHumanReviewRouteRejections(candidate: RouteCandidate): boolean {
     candidate.rejectionReasons.every((reason) => softRejections.has(reason));
 }
 
-function hasKnownModelPrice(model: ModelDescriptor): boolean {
-  if (["local", "codex"].includes(model.provider)) return true;
-  if (model.metadata?.freeVariant === true) return true;
-  return [
-    model.pricing.inputPerMillionUsd,
-    model.pricing.outputPerMillionUsd,
-    model.pricing.cacheReadPerMillionUsd,
-    model.pricing.cacheWritePerMillionUsd
-  ].some((value) => Number.isFinite(value) && Number(value) > 0);
-}
 
 interface ParsedSvgTag {
   name: string;

@@ -26,6 +26,10 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Typecheck
         run: npm run typecheck
+      - name: Lint (new findings fail; existing ones are listed in eslint-suppressions.json)
+        run: npm run lint
+      - name: Unused files, exports and dependencies
+        run: npm run knip
       - name: Build
         run: npm run build
       - name: Unit & boundary tests

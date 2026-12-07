@@ -27,7 +27,7 @@ interface ArrayValue {
 }
 interface ObjectValue {
   kind: "object";
-  entries: Array<[string, Value]>;
+  entries: [string, Value][];
 }
 type Value = Scalar | ArrayValue | ObjectValue;
 

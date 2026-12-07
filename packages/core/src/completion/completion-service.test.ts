@@ -9,7 +9,7 @@ describe("CompletionService", () => {
     const mock = new MockProvider();
     const registry = new ProviderRegistry([mock]);
     registry.seedModels(await mock.listModels());
-    const observations: Array<{ cacheHit: boolean; id: string }> = [];
+    const observations: { cacheHit: boolean; id: string }[] = [];
     const service = new CompletionService(registry, "mock-model", {
       onObservation: ({ request, cacheHit }) => {
         observations.push({ cacheHit, id: request.id });

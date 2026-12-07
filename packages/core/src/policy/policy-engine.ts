@@ -76,10 +76,10 @@ export interface HostExecutionBinding {
     source: string;
     sha256: string;
   };
-  scriptFiles: Array<{
+  scriptFiles: {
     path: string;
     sha256: string;
-  }>;
+  }[];
   managedEnvironmentState?: ManagedEnvironmentApprovalState;
   bindingSha256: string;
 }
@@ -327,7 +327,7 @@ function rank(trust: TrustPreset): number {
   return TRUST_ORDER.indexOf(trust);
 }
 
-export async function createHostExecutionBinding(
+async function createHostExecutionBinding(
   tool: ToolName,
   args: Record<string, unknown>,
   actualCommand?: BoundHostCommand
@@ -867,7 +867,7 @@ async function scriptFileBindings(
   command: BoundHostCommand,
   workspace: string,
   packageScript?: string
-): Promise<Array<{ path: string; sha256: string }>> {
+): Promise<{ path: string; sha256: string }[]> {
   const tokens =
     command.kind === "process"
       ? [...command.args]

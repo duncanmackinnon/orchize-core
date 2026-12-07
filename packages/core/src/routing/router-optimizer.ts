@@ -30,10 +30,8 @@ import {
   computeOverkillPenalty,
   difficultyTierFromFloor,
   effectiveCostBasis,
-  hasKnownMarginalPrice,
   reasoningEffortComputeWeight,
-  rightSizedEffectivePower,
-  usesSubscriptionAllowance
+  rightSizedEffectivePower
 } from "./benchmark-score-table.js";
 import {
   mapTaskTypeToCapabilityBucket,
@@ -41,6 +39,7 @@ import {
   type RoutingContextSignals
 } from "./contextual-router-signals.js";
 import { isSubscriptionCliProvider } from "../providers/subscription-providers.js";
+import { hasKnownPrice, modelBilling, usesSubscriptionAllowance } from "../providers/model-billing.js";
 
 const TOOL_TASKS = new Set<TaskType>([
   "code_editing",
@@ -647,7 +646,7 @@ export class RouterOptimizer {
       (model) =>
         isUsableRuntimeModel(model) &&
         providerExecutable(model.provider, constraints) &&
-        hasKnownMarginalPrice(model)
+        hasKnownPrice(model)
     );
     if (usableModels.length < 2) return [];
     const maxTaskBudgetUsd =
@@ -878,7 +877,7 @@ export class RouterOptimizer {
       if (!descriptor.enabled || !descriptor.health.available) {
         reasons.push(`model_unavailable:${selection.id}`);
       }
-      if (!hasKnownMarginalPrice(descriptor)) {
+      if (!hasKnownPrice(descriptor)) {
         reasons.push(`price_unknown:${selection.id}`);
       }
       if (
@@ -2085,24 +2084,13 @@ function estimateDescriptorCost(
   inputTokens: number,
   outputTokens: number
 ): number {
-  if (model.provider === "mock" || model.metadata?.freeVariant === true) {
-    return 0;
-  }
-  if (!hasKnownMarginalPrice(model)) {
-    return 0;
-  }
-  const input =
-    (inputTokens / 1_000_000) * model.pricing.inputPerMillionUsd;
-  const output =
+  // A local model may carry an explicit price (for example amortized hardware); mock and free variants never do.
+  const billing = modelBilling(model);
+  if ((billing.kind === "free" && billing.source !== "local") || !hasKnownPrice(model)) return 0;
+  const priced =
+    (inputTokens / 1_000_000) * model.pricing.inputPerMillionUsd +
     (outputTokens / 1_000_000) * model.pricing.outputPerMillionUsd;
-  const priced = input + output;
-  if (priced > 0) {
-    return roundUsd(priced);
-  }
-  if (model.provider === "local" || model.metadata?.local === true) {
-    return 0;
-  }
-  return 0;
+  return priced > 0 ? roundUsd(priced) : 0;
 }
 
 function confidenceTarget(

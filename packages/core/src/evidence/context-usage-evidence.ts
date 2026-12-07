@@ -6,12 +6,12 @@ type Details = Pick<
   RunDetailsResponse,
   "runId" | "run" | "steps" | "artifacts" | "modelCharges" | "events"
 >;
-type TokenTotals = {
+export interface TokenTotals {
   inputTokens: number | null;
   outputTokens: number | null;
   cachedInputTokens: number | null;
   uncachedInputTokens: number | null;
-};
+}
 type OptionalUsageField =
   | "cachedInputTokens"
   | "cacheWriteInputTokens"
@@ -60,11 +60,11 @@ export function reconcileContextUsage(details: Details) {
   const usedChargeIds = new Set<string>();
   const dispatchedKeys = new Set<string>();
   const cacheCounts = new Map<string, number>();
-  const controls: Array<{
+  const controls: {
     invocationId: string;
     reportedModel: string;
     requestedControls: Record<string, unknown>;
-  }> = [];
+  }[] = [];
   let dispatchedCalls = 0;
   let receiptedCalls = 0;
   let failedDispatches = 0;
@@ -304,7 +304,7 @@ export function reconcileContextUsage(details: Details) {
 }
 
 function flagDuplicateIds(
-  items: Array<{ id: string }>,
+  items: { id: string }[],
   kind: string,
   issues: string[]
 ): void {

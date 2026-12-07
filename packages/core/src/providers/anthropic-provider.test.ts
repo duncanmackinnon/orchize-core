@@ -72,10 +72,10 @@ test("Anthropic places rolling prefix breakpoints across tools, system, and mult
   });
 
   const sent = requests[0]!;
-  const tools = sent.tools as Array<Record<string, unknown>>;
+  const tools = sent.tools as Record<string, unknown>[];
   assert.equal(tools[0]?.cache_control, undefined);
   assert.deepEqual(tools[1]?.cache_control, { type: "ephemeral", ttl: "5m" });
-  const messages = sent.messages as Array<{ role: string; content: Array<Record<string, unknown>> }>;
+  const messages = sent.messages as { role: string; content: Record<string, unknown>[] }[];
   assert.equal(messages.length, 3);
   assert.equal(messages[0]!.content[0]!.cache_control, undefined);
   assert.deepEqual(messages[1]!.content[0]!.cache_control, { type: "ephemeral", ttl: "5m" });

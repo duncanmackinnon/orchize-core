@@ -295,9 +295,9 @@ function messagesFor(system: string, instructions: string, evidence: unknown): P
   ];
 }
 
-function sourceManifest(options: ContextExecutionOptions): Array<{
+function sourceManifest(options: ContextExecutionOptions): {
   sourceId: string; characters: number; bytes: number; sha256: string
-}> {
+}[] {
   return options.submission.sources.map(source => ({
     sourceId: source.id,
     characters: source.characters,
@@ -409,7 +409,7 @@ function retrieveSections(options: ContextExecutionOptions): {
   const manifest = CONTEXT_COMPARISON_MANIFEST.arms["deterministic-retrieval"];
   const queryTerms = distinctTerms(options.submission.instructions, manifest.maxDistinctInstructionTerms);
   const querySet = new Set(queryTerms);
-  const raw: Array<ResolvedContextRange & { sourceIndex: number; frequencies: Map<string, number> }> = [];
+  const raw: (ResolvedContextRange & { sourceIndex: number; frequencies: Map<string, number> })[] = [];
   for (const [sourceIndex, source] of options.submission.sources.entries()) {
     for (let start = 0; start < source.characters;) {
       let end = Math.min(source.characters, start + manifest.sectionCharacters);
