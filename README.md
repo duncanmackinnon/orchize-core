@@ -2,6 +2,8 @@
 
 **Local-first AI execution runtime and zero-LLM-token router optimized for cost per independently accepted outcome.**
 
+**Result:** in the repo's reproducible benchmark (18 synthetic tasks, hypothetical prices, no API keys), Orchize completed as many tasks as always calling the strong model, 15 of 18, at 43% lower simulated cost per completed task ($0.0272 vs $0.0476) and 39% lower mean latency. [Full report and method](docs/benchmarks/outcome-economics.md)
+
 Orchize sits in front of your AI providers, local models, and deterministic code paths. Before inference runs, it classifies work locally in **0 LLM tokens**, chooses deterministic code or an adequate model within hard budgets and quota windows, verifies strict output contracts, escalates bounded failures automatically, and persists auditable receipts in SQLite.
 
 ---
